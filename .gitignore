@@ -11,3 +11,7 @@ spill/
 
 # Demo API keys issued by scripts/seed.sh (local values, never committed)
 deploy/seed/demo-keys.txt
+
+# Dashboard
+dashboard/node_modules/
+dashboard/dist/
