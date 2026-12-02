@@ -12,6 +12,10 @@
     <artifactId>argus-abuse</artifactId>
     <name>Argus Abuse Detection Service</name>
 
+    <properties>
+        <jacoco.minimum.coverage>0.35</jacoco.minimum.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>dev.argus</groupId>

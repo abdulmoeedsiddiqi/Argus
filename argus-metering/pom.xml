@@ -12,6 +12,10 @@
     <artifactId>argus-metering</artifactId>
     <name>Argus Metering and Quota Service</name>
 
+    <properties>
+        <jacoco.minimum.coverage>0.50</jacoco.minimum.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>dev.argus</groupId>
