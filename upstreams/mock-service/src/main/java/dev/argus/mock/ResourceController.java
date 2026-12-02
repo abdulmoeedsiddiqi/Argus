@@ -1,5 +1,6 @@
 package dev.argus.mock;
 
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -26,17 +27,41 @@ public class ResourceController {
         this.faultState = faultState;
     }
 
-    @GetMapping("/orders/{id}")
+    @GetMapping({"/orders", "/api/orders"})
+    public ResponseEntity<Object> orderList() {
+        return answer(List.of(
+                new Order(1, "Pizza", "DELIVERED"),
+                new Order(2, "Burger", "PREPARING"),
+                new Order(3, "Sushi", "SHIPPED")));
+    }
+
+    @GetMapping({"/orders/{id}", "/api/orders/{id}"})
     public ResponseEntity<Object> order(@PathVariable long id) {
         return answer(new Order(id, "Pizza", "DELIVERED"));
     }
 
-    @GetMapping("/users/{id}")
+    @GetMapping({"/users", "/api/users"})
+    public ResponseEntity<Object> userList() {
+        return answer(List.of(
+                new User(1, "Alice Johnson", "alice@example.com"),
+                new User(2, "Bob Smith", "bob@example.com"),
+                new User(3, "Charlie Brown", "charlie@example.com")));
+    }
+
+    @GetMapping({"/users/{id}", "/api/users/{id}"})
     public ResponseEntity<Object> user(@PathVariable long id) {
         return answer(new User(id, "Sample User " + id, "user" + id + "@example.com"));
     }
 
-    @GetMapping("/products/{id}")
+    @GetMapping({"/products", "/api/products"})
+    public ResponseEntity<Object> productList() {
+        return answer(List.of(
+                new Product(1, "Laptop", 999.99),
+                new Product(2, "Headphones", 49.99),
+                new Product(3, "Keyboard", 79.99)));
+    }
+
+    @GetMapping({"/products/{id}", "/api/products/{id}"})
     public ResponseEntity<Object> product(@PathVariable long id) {
         return answer(new Product(id, "Sample Product " + id, 9.99));
     }

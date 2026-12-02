@@ -3,9 +3,9 @@
 # validated, audited and published to the gateways like a request made by hand.
 #
 # It shows every part of module M1:
-#   /orders    weighted 3:1 between orders-a and orders-b              (FR-02)
-#   /users     least connections between users-a and users-b           (FR-02)
-#   /products  10% canary to version v2, the rest to version v1        (FR-04, UC-08)
+#   /api/orders    weighted 3:1 between orders-a and orders-b              (FR-02)
+#   /api/users     least connections between users-a and users-b           (FR-02)
+#   /api/products  10% canary to version v2, the rest to version v1        (FR-04, UC-08)
 # Host names are the Docker Compose service names.
 
 plans:
@@ -21,10 +21,10 @@ upstreams:
   - { id: products-v2, serviceId: products, baseUri: "http://products-v2:8081", weight: 1, version: v2 }
 
 routes:
-  - { id: orders, pathPrefix: /orders, serviceId: orders, loadBalancing: WEIGHTED,          timeoutMs: 5000 }
-  - { id: users,  pathPrefix: /users,  serviceId: users,  loadBalancing: LEAST_CONNECTIONS, timeoutMs: 5000 }
+  - { id: orders, pathPrefix: /api/orders, serviceId: orders, loadBalancing: WEIGHTED,          timeoutMs: 5000 }
+  - { id: users,  pathPrefix: /api/users,  serviceId: users,  loadBalancing: LEAST_CONNECTIONS, timeoutMs: 5000 }
   - id: products
-    pathPrefix: /products
+    pathPrefix: /api/products
     serviceId: products
     loadBalancing: ROUND_ROBIN
     timeoutMs: 5000
