@@ -40,8 +40,7 @@
         <springdoc.version>2.8.13</springdoc.version>
         <jacoco.version>0.8.12</jacoco.version>
         <checkstyle-plugin.version>3.4.0</checkstyle-plugin.version>
-        <!-- Raised to 0.60 once business logic exists (Milestone 3 requirement). -->
-        <jacoco.minimum.coverage>0.00</jacoco.minimum.coverage>
+        <jacoco.minimum.coverage>0.60</jacoco.minimum.coverage>
     </properties>
 
     <dependencyManagement>

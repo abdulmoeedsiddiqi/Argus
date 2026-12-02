@@ -43,14 +43,14 @@ public final class RateLimitFilter implements GatewayFilter {
         try {
             decision = limiter.tryAcquire(key, policy);
         } catch (RateLimiterUnavailableException e) {
-            return chain.next(context);
+            return chain.proceed(context);
         }
 
         if (!decision.allowed()) {
             throw new RateLimitExceededException("Rate limit exceeded");
         }
 
-        return chain.next(context);
+        return chain.proceed(context);
     }
 
     private RateLimitPolicy resolvePolicy(Route route) {

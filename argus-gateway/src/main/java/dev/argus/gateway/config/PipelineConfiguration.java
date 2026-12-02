@@ -5,11 +5,18 @@ import dev.argus.core.auth.ApiKeyHasher;
 import dev.argus.core.auth.ApiKeyStore;
 import dev.argus.core.auth.AuthenticationFilter;
 import dev.argus.core.auth.Authenticator;
+import dev.argus.core.events.EnforcementView;
 import dev.argus.core.loadbalancing.DefaultLoadBalancingStrategyFactory;
 import dev.argus.core.loadbalancing.LoadBalancingStrategyFactory;
+import dev.argus.core.model.RateLimitPolicy;
+import dev.argus.core.pipeline.EnforcementFilter;
 import dev.argus.core.pipeline.FilterChain;
 import dev.argus.core.pipeline.FilterChainFactory;
 import dev.argus.core.pipeline.GatewayFilter;
+import dev.argus.core.ratelimit.FallbackRateLimiter;
+import dev.argus.core.ratelimit.LocalTokenBucketLimiter;
+import dev.argus.core.ratelimit.RateLimitFilter;
+import dev.argus.core.ratelimit.RateLimiter;
 import dev.argus.core.resilience.ProxyFilter;
 import dev.argus.core.routing.CanarySelector;
 import dev.argus.core.routing.HealthChecker;
@@ -23,9 +30,11 @@ import dev.argus.core.routing.UpstreamRegistry;
 import dev.argus.core.time.TimeSource;
 import dev.argus.gateway.auth.ApiKeyCache;
 import dev.argus.gateway.auth.JwtAuthenticator;
+import dev.argus.gateway.enforcement.EnforcementCache;
 import dev.argus.gateway.upstream.JdkHttpHealthProbe;
 import dev.argus.gateway.upstream.JdkHttpUpstreamClient;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -46,7 +55,6 @@ public class PipelineConfiguration {
         return new JdkHttpUpstreamClient();
     }
 
-    /** Route table, filled from configuration at start-up (until module M5 feeds it). */
     @Bean
     SnapshotRouteRegistry routeRegistry(StaticRoutingProperties properties) {
         SnapshotRouteRegistry registry = new SnapshotRouteRegistry();
@@ -54,7 +62,6 @@ public class PipelineConfiguration {
         return registry;
     }
 
-    /** Backend copies, filled from configuration at start-up. */
     @Bean
     InMemoryUpstreamRegistry upstreamRegistry(StaticRoutingProperties properties) {
         InMemoryUpstreamRegistry registry = new InMemoryUpstreamRegistry();
@@ -62,13 +69,11 @@ public class PipelineConfiguration {
         return registry;
     }
 
-    /** The real clock. Tests of time-based logic pass a fixed clock instead. */
     @Bean
     TimeSource timeSource() {
         return TimeSource.system();
     }
 
-    /** API key records (hashes only), filled from configuration until module M5 feeds them. */
     @Bean
     ApiKeyCache apiKeyCache(AuthProperties properties) {
         ApiKeyCache cache = new ApiKeyCache();
@@ -76,10 +81,6 @@ public class PipelineConfiguration {
         return cache;
     }
 
-    /**
-     * Authentication step (module M2). API keys are always accepted; JWTs only when a secret
-     * is configured. The filter sees both through the same Authenticator interface.
-     */
     @Bean
     GatewayFilter authenticationFilter(
             ApiKeyStore apiKeys, AuthProperties properties, TimeSource time) {
@@ -94,15 +95,32 @@ public class PipelineConfiguration {
     }
 
     @Bean
+    EnforcementCache enforcementCache() {
+        return new EnforcementCache();
+    }
+
+    @Bean
+    GatewayFilter enforcementFilter(EnforcementView enforcementView) {
+        return new EnforcementFilter(enforcementView);
+    }
+
+    @Bean
+    RateLimiter localRateLimiter(TimeSource timeSource) {
+        return new LocalTokenBucketLimiter(timeSource);
+    }
+
+    @Bean
+    GatewayFilter rateLimitFilter(RateLimiter rateLimiter) {
+        RateLimitPolicy defaultPolicy = new RateLimitPolicy(100, Duration.ofMinutes(1));
+        return new RateLimitFilter(rateLimiter, defaultPolicy);
+    }
+
+    @Bean
     HealthProbe healthProbe(StaticRoutingProperties properties) {
         StaticRoutingProperties.HealthCheck check = properties.healthCheck();
         return new JdkHttpHealthProbe(check.path(), check.timeout());
     }
 
-    /**
-     * Active health checks (FR-03). When enabled, rounds run periodically in the background;
-     * Spring calls stop() on shutdown. Tests disable the schedule and call checkAll() directly.
-     */
     @Bean(destroyMethod = "stop")
     HealthChecker healthChecker(
             InMemoryUpstreamRegistry upstreams, HealthProbe probe, StaticRoutingProperties properties) {
@@ -131,7 +149,6 @@ public class PipelineConfiguration {
         return new ProxyFilter(client);
     }
 
-    /** Every GatewayFilter bean joins the chain; the factory orders them by order(). */
     @Bean
     FilterChain filterChain(List<GatewayFilter> filters) {
         return new FilterChainFactory().create(filters);

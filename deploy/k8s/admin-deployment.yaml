@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argus-admin
+  namespace: argus
+  labels:
+    app: argus-admin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: argus-admin
+  template:
+    metadata:
+      labels:
+        app: argus-admin
+    spec:
+      containers:
+        - name: admin
+          image: argus/admin:latest
+          ports:
+            - containerPort: 9000
+              name: http
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "kubernetes"
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres:5432/argus"
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 9000
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: argus-admin
+  namespace: argus
+spec:
+  selector:
+    app: argus-admin
+  ports:
+    - port: 9000
+      targetPort: http
+  type: ClusterIP

@@ -1,0 +1,85 @@
+{
+  "dashboard": {
+    "title": "Argus Gateway",
+    "uid": "argus-gateway",
+    "timezone": "utc",
+    "refresh": "10s",
+    "panels": [
+      {
+        "title": "Request Rate (req/s)",
+        "type": "timeseries",
+        "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count{application=\"argus-gateway\"}[1m])",
+            "legendFormat": "{{instance}} {{uri}} {{status}}"
+          }
+        ]
+      },
+      {
+        "title": "Request Latency p95 (ms)",
+        "type": "timeseries",
+        "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{application=\"argus-gateway\"}[5m]))*1000",
+            "legendFormat": "p95 {{uri}}"
+          }
+        ]
+      },
+      {
+        "title": "Rate Limit Rejections",
+        "type": "stat",
+        "gridPos": { "x": 0, "y": 8, "w": 6, "h": 4 },
+        "targets": [
+          {
+            "expr": "sum(rate(http_server_requests_seconds_count{application=\"argus-gateway\",status=\"429\"}[5m]))",
+            "legendFormat": "429/s"
+          }
+        ]
+      },
+      {
+        "title": "Circuit Breaker State",
+        "type": "stat",
+        "gridPos": { "x": 6, "y": 8, "w": 6, "h": 4 },
+        "targets": [
+          {
+            "expr": "argus_circuit_breaker_state{application=\"argus-gateway\"}",
+            "legendFormat": "{{upstream}}"
+          }
+        ]
+      },
+      {
+        "title": "Authentication Failures",
+        "type": "timeseries",
+        "gridPos": { "x": 12, "y": 8, "w": 12, "h": 4 },
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count{application=\"argus-gateway\",status=\"401\"}[5m])",
+            "legendFormat": "401/s"
+          }
+        ]
+      },
+      {
+        "title": "Upstream Health",
+        "type": "table",
+        "gridPos": { "x": 0, "y": 12, "w": 24, "h": 6 },
+        "targets": [
+          {
+            "expr": "argus_upstream_health{application=\"argus-gateway\"}",
+            "legendFormat": "{{instance}} {{upstream}}"
+          }
+        ]
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "instance",
+          "type": "query",
+          "query": "label_values(http_server_requests_seconds_count{application=\"argus-gateway\"}, instance)"
+        }
+      ]
+    }
+  }
+}
