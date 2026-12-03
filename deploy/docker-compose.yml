@@ -39,11 +39,20 @@ x-gateway: &gateway
     SPRING_DATA_REDIS_HOST: redis
     JAVA_TOOL_OPTIONS: -Xmx256m
 
-# One image, run six times; SERVICE_NAME tells each copy who it is.
-x-upstream: &upstream
-  image: argus-mock-service
-  build: { context: .., dockerfile: deploy/Dockerfile, args: { MODULE: upstreams/mock-service } }
-  mem_limit: 256m
+x-user-service: &user-service
+  image: argus-user-service
+  build: { context: ../upstreams/user-service }
+  mem_limit: 128m
+
+x-product-service: &product-service
+  image: argus-product-service
+  build: { context: ../upstreams/product-service }
+  mem_limit: 128m
+
+x-order-service: &order-service
+  image: argus-order-service
+  build: { context: ../upstreams/order-service }
+  mem_limit: 128m
 
 services:
   postgres:
@@ -158,28 +167,27 @@ services:
       JAVA_TOOL_OPTIONS: -Xmx256m
     depends_on: [kafka]
 
-  # Backend copies. Which route uses which copy is configured through the Admin API
-  # (deploy/seed/demo-config.yaml). Host ports are published only so that POST /fault can be
-  # tried by hand: orders-a on 8081, orders-b on 8082, products-v2 on 8083.
+  # Backend services. Each service is a separate app (Node.js). Two copies per service
+  # demonstrate load balancing. Routes are configured via the Admin API (deploy/seed/demo-config.yaml).
   orders-a:
-    <<: *upstream
+    <<: *order-service
     ports: ["8081:8081"]
     environment: { SERVICE_NAME: orders-a }
   orders-b:
-    <<: *upstream
+    <<: *order-service
     ports: ["8082:8081"]
     environment: { SERVICE_NAME: orders-b }
   users-a:
-    <<: *upstream
+    <<: *user-service
     environment: { SERVICE_NAME: users-a }
   users-b:
-    <<: *upstream
+    <<: *user-service
     environment: { SERVICE_NAME: users-b }
   products-v1:
-    <<: *upstream
+    <<: *product-service
     environment: { SERVICE_NAME: products-v1 }
   products-v2:
-    <<: *upstream
+    <<: *product-service
     ports: ["8083:8081"]
     environment: { SERVICE_NAME: products-v2 }
 
