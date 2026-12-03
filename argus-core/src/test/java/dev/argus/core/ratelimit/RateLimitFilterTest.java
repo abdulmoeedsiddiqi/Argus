@@ -30,8 +30,10 @@ class RateLimitFilterTest {
                 .withPrincipal(new Principal("consumer-1", "key-1", "plan-free"))
                 .withRoute(route("r1"));
 
-        FilterResult result = filter.filter(ctx, terminal);
-        assertSame(terminalResult, result);
+        FilterResult.Forwarded result = (FilterResult.Forwarded) filter.filter(ctx, terminal);
+        assertEquals(200, result.response().status());
+        assertEquals(java.util.List.of("10"), result.response().headers().get("x-ratelimit-limit"));
+        assertEquals(java.util.List.of("9"), result.response().headers().get("x-ratelimit-remaining"));
     }
 
     @Test
@@ -59,6 +61,27 @@ class RateLimitFilterTest {
 
         FilterResult result = filter.filter(ctx, terminal);
         assertSame(terminalResult, result);
+    }
+
+    @Test
+    void usesPlanPolicyWhenPlanIsKnown() {
+        RateLimitPolicy planPolicy = new RateLimitPolicy(3, Duration.ofMinutes(1));
+        InMemoryPlanRegistry plans = new InMemoryPlanRegistry();
+        plans.put("plan-free", planPolicy);
+
+        RateLimitPolicy[] captured = new RateLimitPolicy[1];
+        RateLimiter limiter = (key, policy) -> {
+            captured[0] = policy;
+            return new RateLimitDecision(true, 2, Duration.ZERO);
+        };
+        RateLimitFilter filter = new RateLimitFilter(limiter, plans, defaultPolicy);
+
+        RequestContext ctx = PipelineFixtures.getOrder42()
+                .withPrincipal(new Principal("consumer-1", "key-1", "plan-free"))
+                .withRoute(route("r1"));
+
+        filter.filter(ctx, terminal);
+        assertSame(planPolicy, captured[0]);
     }
 
     @Test

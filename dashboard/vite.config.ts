@@ -26,6 +26,21 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/gateway/, ''),
       },
+      '/gw1': {
+        target: 'http://localhost:8091',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gw1/, ''),
+      },
+      '/gw2': {
+        target: 'http://localhost:8092',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gw2/, ''),
+      },
+      '/gw3': {
+        target: 'http://localhost:8093',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gw3/, ''),
+      },
     },
   },
 })

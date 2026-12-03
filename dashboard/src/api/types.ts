@@ -67,7 +67,8 @@ export interface AuditEntry {
   entityType: string
   entityId: string
   detail?: string
-  timestamp: string
+  timestamp?: string
+  occurredAt?: string
 }
 
 export interface ImportResult {

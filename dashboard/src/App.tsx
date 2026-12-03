@@ -11,6 +11,7 @@ import CircuitBreakers from './pages/CircuitBreakers'
 import Abuse from './pages/Abuse'
 import RequestTester from './pages/RequestTester'
 import ServiceDeployer from './pages/ServiceDeployer'
+import RateLimitLab from './pages/RateLimitLab'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/abuse" element={<Abuse />} />
         <Route path="/request-tester" element={<RequestTester />} />
         <Route path="/deploy" element={<ServiceDeployer />} />
+        <Route path="/rate-limit-lab" element={<RateLimitLab />} />
       </Route>
     </Routes>
   )

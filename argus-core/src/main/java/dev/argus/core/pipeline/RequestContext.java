@@ -13,29 +13,35 @@ import java.util.Optional;
  * so a context can never be observed half-updated.
  *
  * <p>{@code upstream} is the instance chosen by the routing filter; the proxy filter sends the
- * request to it.
+ * request to it. {@code trace} is shared by all contexts of one request and remembers what the
+ * "with" methods added, for the recording filter.
  */
 public record RequestContext(
-        IncomingRequest request, Principal principal, Route route, UpstreamInstance upstream) {
+        IncomingRequest request, Principal principal, Route route, UpstreamInstance upstream,
+        RequestTrace trace) {
 
     public RequestContext {
         Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(trace, "trace");
     }
 
     public static RequestContext of(IncomingRequest request) {
-        return new RequestContext(request, null, null, null);
+        return new RequestContext(request, null, null, null, new RequestTrace());
     }
 
     public RequestContext withPrincipal(Principal newPrincipal) {
-        return new RequestContext(request, Objects.requireNonNull(newPrincipal), route, upstream);
+        trace.record(Objects.requireNonNull(newPrincipal));
+        return new RequestContext(request, newPrincipal, route, upstream, trace);
     }
 
     public RequestContext withRoute(Route newRoute) {
-        return new RequestContext(request, principal, Objects.requireNonNull(newRoute), upstream);
+        trace.record(Objects.requireNonNull(newRoute));
+        return new RequestContext(request, principal, newRoute, upstream, trace);
     }
 
     public RequestContext withUpstream(UpstreamInstance newUpstream) {
-        return new RequestContext(request, principal, route, Objects.requireNonNull(newUpstream));
+        trace.record(Objects.requireNonNull(newUpstream));
+        return new RequestContext(request, principal, route, newUpstream, trace);
     }
 
     public Optional<Principal> authenticatedPrincipal() {

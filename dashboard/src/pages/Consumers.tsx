@@ -112,7 +112,7 @@ export default function Consumers() {
             <select value={form.planId} onChange={e => setForm({ ...form, planId: e.target.value })}
               className="w-full bg-argus-bg border border-argus-border rounded px-3 py-2 text-sm text-argus-text focus:outline-none focus:border-argus-accent">
               <option value="">Select plan...</option>
-              {(plans || []).map(p => <option key={p.id} value={p.id}>{p.name} ({p.requestsPerMinute}/min)</option>)}
+              {(plans || []).map(p => <option key={p.id} value={p.id}>{p.name} ({p.rateCapacity} req / {Math.round(p.ratePeriodMs / 1000)}s)</option>)}
             </select>
           </div>
           <div className="flex justify-end gap-2 pt-2">

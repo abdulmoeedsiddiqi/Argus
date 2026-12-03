@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Route, Users, Key, Layers, Server,
-  FileText, Shield, Activity, LogOut, Zap, Upload
+  FileText, Shield, Activity, LogOut, Zap, Upload, Gauge
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -9,6 +9,7 @@ const navItems = [
   { label: 'OVERVIEW', items: [
     { to: '/', icon: LayoutDashboard, text: 'Cluster overview' },
     { to: '/request-tester', icon: Zap, text: 'Request tester' },
+    { to: '/rate-limit-lab', icon: Gauge, text: 'Live rate limiting' },
   ]},
   { label: 'GATEWAY', items: [
     { to: '/routes', icon: Route, text: 'Routes & upstreams' },

@@ -19,6 +19,7 @@ public record Route(
         Duration timeout,
         RetrySpec retry,
         RateLimitPolicy rateLimit,
+        RateLimitAlgorithm rateLimitAlgorithm,
         CanarySplit canary,
         long version) {
 
@@ -29,6 +30,7 @@ public record Route(
         Objects.requireNonNull(loadBalancing, "loadBalancing");
         Objects.requireNonNull(timeout, "timeout");
         methods = methods == null ? Set.of() : Set.copyOf(methods);
+        rateLimitAlgorithm = rateLimitAlgorithm == null ? RateLimitAlgorithm.TOKEN_BUCKET : rateLimitAlgorithm;
     }
 
     public static Builder builder() {
@@ -54,6 +56,7 @@ public record Route(
         private Duration timeout = DEFAULT_TIMEOUT;
         private RetrySpec retry = RetrySpec.noRetry();
         private RateLimitPolicy rateLimit;
+        private RateLimitAlgorithm rateLimitAlgorithm = RateLimitAlgorithm.TOKEN_BUCKET;
         private String canaryVersion;
         private int canaryPercent;
         private long version;
@@ -102,6 +105,12 @@ public record Route(
             return this;
         }
 
+        /** Optional. Defaults to the token bucket. */
+        public Builder rateLimitAlgorithm(RateLimitAlgorithm algorithm) {
+            this.rateLimitAlgorithm = algorithm;
+            return this;
+        }
+
         /** Sends {@code percent}% of the route's traffic to instances of {@code newVersion}. */
         public Builder canary(String newVersion, int percent) {
             this.canaryVersion = newVersion;
@@ -127,7 +136,7 @@ public record Route(
             require(retry != null, "retry is required");
             return new Route(
                     id == null ? serviceId : id, pathPrefix, methods, serviceId, loadBalancing,
-                    timeout, retry, rateLimit, buildCanary(), version);
+                    timeout, retry, rateLimit, rateLimitAlgorithm, buildCanary(), version);
         }
 
         private CanarySplit buildCanary() {

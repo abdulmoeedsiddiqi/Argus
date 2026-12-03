@@ -5,6 +5,7 @@ import dev.argus.core.auth.ApiKeyHasher;
 import dev.argus.core.auth.ApiKeyStore;
 import dev.argus.core.auth.AuthenticationFilter;
 import dev.argus.core.auth.Authenticator;
+import dev.argus.core.events.ConfigurationListener;
 import dev.argus.core.events.EnforcementView;
 import dev.argus.core.loadbalancing.DefaultLoadBalancingStrategyFactory;
 import dev.argus.core.loadbalancing.LoadBalancingStrategyFactory;
@@ -14,9 +15,12 @@ import dev.argus.core.pipeline.FilterChain;
 import dev.argus.core.pipeline.FilterChainFactory;
 import dev.argus.core.pipeline.GatewayFilter;
 import dev.argus.core.ratelimit.FallbackRateLimiter;
+import dev.argus.core.ratelimit.InMemoryPlanRegistry;
 import dev.argus.core.ratelimit.LocalTokenBucketLimiter;
 import dev.argus.core.ratelimit.RateLimitFilter;
 import dev.argus.core.ratelimit.RateLimiter;
+import dev.argus.gateway.ratelimit.PlanConfigApplier;
+import dev.argus.gateway.ratelimit.RedisRateLimiter;
 import dev.argus.core.resilience.ProxyFilter;
 import dev.argus.core.routing.CanarySelector;
 import dev.argus.core.routing.HealthChecker;
@@ -40,6 +44,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
  * Composition root of the request pipeline: the one place where core classes are connected to
@@ -105,14 +110,26 @@ public class PipelineConfiguration {
     }
 
     @Bean
-    RateLimiter localRateLimiter(TimeSource timeSource) {
-        return new LocalTokenBucketLimiter(timeSource);
+    InMemoryPlanRegistry planRegistry() {
+        return new InMemoryPlanRegistry();
     }
 
     @Bean
-    GatewayFilter rateLimitFilter(RateLimiter rateLimiter) {
-        RateLimitPolicy defaultPolicy = new RateLimitPolicy(100, Duration.ofMinutes(1));
-        return new RateLimitFilter(rateLimiter, defaultPolicy);
+    ConfigurationListener planConfigApplier(InMemoryPlanRegistry planRegistry) {
+        return new PlanConfigApplier(planRegistry);
+    }
+
+    @Bean
+    GatewayFilter rateLimitFilter(TimeSource timeSource,
+                                  InMemoryPlanRegistry planRegistry,
+                                  org.springframework.beans.factory.ObjectProvider<StringRedisTemplate> redisProvider) {
+        RateLimiter local = new LocalTokenBucketLimiter(timeSource);
+        StringRedisTemplate redis = redisProvider.getIfAvailable();
+        RateLimiter limiter = redis != null
+                ? new FallbackRateLimiter(new RedisRateLimiter(redis), local)
+                : local;
+        RateLimitPolicy defaultPolicy = new RateLimitPolicy(60, Duration.ofMinutes(1));
+        return new RateLimitFilter(limiter, planRegistry, defaultPolicy);
     }
 
     @Bean

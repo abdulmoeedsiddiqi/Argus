@@ -23,4 +23,11 @@ public record UpstreamResponse(
     public byte[] body() {
         return body.clone();
     }
+
+    /** A copy with one header set (replacing any value it had), for headers the gateway adds. */
+    public UpstreamResponse withHeader(String name, String value) {
+        Map<String, List<String>> next = new java.util.HashMap<>(headers);
+        next.put(name.toLowerCase(java.util.Locale.ROOT), List.of(value));
+        return new UpstreamResponse(status, next, body, upstreamInstanceId, latency);
+    }
 }

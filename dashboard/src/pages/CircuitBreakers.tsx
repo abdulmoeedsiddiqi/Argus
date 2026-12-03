@@ -1,111 +1,154 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { api } from '../api/client'
 import type { UpstreamInstance } from '../api/types'
 import StatusBadge from '../components/StatusBadge'
-import { Activity, RefreshCw } from 'lucide-react'
-
-interface BreakerState {
-  upstream: string
-  serviceId: string
-  state: string
-  failures: number
-  lastFailure?: string
-}
+import { Activity, RefreshCw, Loader2, AlertTriangle } from 'lucide-react'
+import { fetchGatewayHealth } from '../api/metrics'
+import type { GatewayHealth } from '../api/metrics'
 
 export default function CircuitBreakers() {
-  const [breakers, setBreakers] = useState<BreakerState[]>([])
+  const [upstreams, setUpstreams] = useState<UpstreamInstance[]>([])
+  const [health, setHealth] = useState<GatewayHealth[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
+    setError(null)
     try {
-      const upstreams = await api.get<UpstreamInstance[]>('/upstreams')
-      setBreakers(upstreams.map(u => ({
-        upstream: u.id,
-        serviceId: u.serviceId,
-        state: 'Closed',
-        failures: 0,
-      })))
+      const [upstreamData, healthData] = await Promise.allSettled([
+        api.get<UpstreamInstance[]>('/upstreams'),
+        fetchGatewayHealth(),
+      ])
+      if (upstreamData.status === 'fulfilled') setUpstreams(upstreamData.value)
+      else setError('Could not load upstream instances from Admin API')
+      if (healthData.status === 'fulfilled') setHealth(healthData.value)
     } catch {
-      setBreakers([])
+      setError('Failed to load data')
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    load()
+    const interval = setInterval(load, 10000)
+    return () => clearInterval(interval)
+  }, [load])
+
+  const healthyGateways = health.filter(h => h.healthy).length
+  const services = [...new Set(upstreams.map(u => u.serviceId))]
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Circuit Breakers</h1>
-          <p className="text-sm text-argus-muted mt-1">Per-backend circuit breaker states across all gateway instances</p>
+          <p className="text-sm text-argus-muted mt-1">Per-backend upstream health · auto-refreshes every 10s</p>
         </div>
         <button onClick={load} className="flex items-center gap-1.5 px-3 py-1.5 bg-argus-card border border-argus-border hover:border-argus-accent text-sm rounded">
           <RefreshCw size={14} /> Refresh
         </button>
       </div>
 
+      {/* Gateway health */}
       <div className="grid grid-cols-3 gap-4">
-        {/* State summary cards */}
-        {['Closed', 'Half-Open', 'Open'].map(state => {
-          const count = breakers.filter(b => b.state === state).length
-          const color = state === 'Closed' ? 'text-green-400' : state === 'Open' ? 'text-red-400' : 'text-yellow-400'
-          return (
-            <div key={state} className="bg-argus-card border border-argus-border rounded-lg p-4 text-center">
-              <div className={`text-3xl font-bold ${color}`}>{count}</div>
-              <div className="text-sm text-argus-muted mt-1">{state}</div>
-            </div>
-          )
-        })}
+        {health.length > 0 ? health.map(gw => (
+          <div key={gw.instance} className={`bg-argus-card border rounded-lg p-4 text-center ${gw.healthy ? 'border-argus-border' : 'border-red-500/50'}`}>
+            <div className="font-mono text-sm mb-1">{gw.instance}</div>
+            <StatusBadge status={gw.healthy ? 'UP' : gw.status || 'DOWN'} size="md" />
+          </div>
+        )) : (
+          <>
+            {[1, 2, 3].map(i => (
+              <div key={i} className="bg-argus-card border border-argus-border rounded-lg p-4 text-center">
+                <div className="font-mono text-sm mb-1 text-argus-muted">gateway-{i}</div>
+                <span className="text-xs text-argus-muted">checking...</span>
+              </div>
+            ))}
+          </>
+        )}
       </div>
 
+      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 text-blue-300 text-xs flex items-start gap-2">
+        <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+        <div>
+          <strong>Note:</strong> Circuit breaker states live in-memory on each gateway instance and are not currently exposed via an API.
+          The table below shows registered upstream instances from the Admin API.
+          {healthyGateways > 0 && ` All ${healthyGateways} gateway instance(s) are healthy.`}
+        </div>
+      </div>
+
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-300 text-sm">{error}</div>
+      )}
+
       {loading ? (
-        <div className="bg-argus-card border border-argus-border rounded-lg p-8 text-center text-argus-muted">Loading...</div>
-      ) : breakers.length === 0 ? (
+        <div className="bg-argus-card border border-argus-border rounded-lg p-8 text-center text-argus-muted flex items-center justify-center gap-2">
+          <Loader2 className="animate-spin" size={16} /> Loading upstream instances...
+        </div>
+      ) : upstreams.length === 0 ? (
         <div className="bg-argus-card border border-argus-border rounded-lg p-8 text-center text-argus-muted flex flex-col items-center gap-2">
           <Activity size={32} className="text-argus-border" />
           <p>No upstream instances registered</p>
         </div>
       ) : (
-        <div className="bg-argus-card border border-argus-border rounded-lg overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-argus-border">
-                <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">Backend</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">Service</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">State</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-argus-muted uppercase">Failures / 1 min</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-argus-border">
-              {breakers.map(b => (
-                <tr key={b.upstream} className="hover:bg-argus-bg/50">
-                  <td className="px-4 py-3 font-mono text-sm">{b.upstream}</td>
-                  <td className="px-4 py-3 text-sm text-argus-text-secondary">{b.serviceId}</td>
-                  <td className="px-4 py-3"><StatusBadge status={b.state} size="md" /></td>
-                  <td className="px-4 py-3 text-sm text-right">{b.failures}</td>
+        <>
+          {/* Summary by service */}
+          <div className="grid grid-cols-4 gap-4">
+            {services.map(svc => {
+              const instances = upstreams.filter(u => u.serviceId === svc)
+              return (
+                <div key={svc} className="bg-argus-card border border-argus-border rounded-lg p-4">
+                  <div className="text-sm font-medium">{svc}</div>
+                  <div className="text-2xl font-bold text-argus-text mt-1">{instances.length}</div>
+                  <div className="text-xs text-argus-muted">instance{instances.length !== 1 ? 's' : ''} registered</div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Full table */}
+          <div className="bg-argus-card border border-argus-border rounded-lg overflow-hidden">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-argus-border">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">Instance</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">Service</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">Host:Port</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-argus-muted uppercase">Weight</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-argus-muted uppercase">Canary</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-argus-border">
+                {upstreams.map(u => (
+                  <tr key={u.id} className="hover:bg-argus-bg/50">
+                    <td className="px-4 py-3 font-mono text-sm">{u.id}</td>
+                    <td className="px-4 py-3 text-sm text-argus-text-secondary">{u.serviceId}</td>
+                    <td className="px-4 py-3 text-sm font-mono text-argus-text-secondary">{u.host}:{u.port}</td>
+                    <td className="px-4 py-3 text-sm text-right">{u.weight ?? 1}</td>
+                    <td className="px-4 py-3">{u.canary ? <StatusBadge status="Canary" /> : <span className="text-xs text-argus-muted">—</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <div className="bg-argus-card border border-argus-border rounded-lg p-4">
-        <h3 className="text-sm font-semibold mb-3">Circuit breaker state machine</h3>
+        <h3 className="text-sm font-semibold mb-3">Circuit breaker state machine (FR-10)</h3>
         <div className="flex items-center justify-center gap-8 py-4 text-xs">
           <div className="text-center">
             <div className="w-20 h-20 rounded-full border-2 border-green-500 bg-green-500/10 flex items-center justify-center font-medium text-green-400">Closed</div>
             <div className="text-argus-muted mt-2">Normal operation</div>
           </div>
-          <div className="text-argus-muted">{'→'} failures exceed threshold {'→'}</div>
+          <div className="text-argus-muted">→ failures exceed threshold →</div>
           <div className="text-center">
             <div className="w-20 h-20 rounded-full border-2 border-red-500 bg-red-500/10 flex items-center justify-center font-medium text-red-400">Open</div>
             <div className="text-argus-muted mt-2">Requests rejected</div>
           </div>
-          <div className="text-argus-muted">{'→'} timeout expires {'→'}</div>
+          <div className="text-argus-muted">→ timeout expires →</div>
           <div className="text-center">
             <div className="w-20 h-20 rounded-full border-2 border-yellow-500 bg-yellow-500/10 flex items-center justify-center font-medium text-yellow-400">Half-Open</div>
             <div className="text-argus-muted mt-2">Trial requests</div>
