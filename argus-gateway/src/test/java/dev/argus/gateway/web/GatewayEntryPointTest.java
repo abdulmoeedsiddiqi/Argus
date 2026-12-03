@@ -19,9 +19,11 @@ import dev.argus.core.pipeline.FilterChain;
 import dev.argus.core.pipeline.FilterResult;
 import dev.argus.core.pipeline.RejectionReason;
 import dev.argus.core.pipeline.RequestContext;
+import dev.argus.core.time.TimeSource;
 import dev.argus.gateway.events.ReadinessGate;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +43,9 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @WebMvcTest(GatewayEntryPoint.class)
 class GatewayEntryPointTest {
+
+    /** A fixed clock, so the time stamped on the request is predictable (D-05). */
+    static final Instant FIXED_TIME = Instant.parse("2024-01-01T00:00:00Z");
 
     @Autowired
     private MockMvc mvc;
@@ -86,6 +91,43 @@ class GatewayEntryPointTest {
         assertThat(new String(seen.body(), StandardCharsets.UTF_8)).isEqualTo("{\"item\":\"Pizza\"}");
         assertThat(seen.requestId()).isNotBlank();
         assertThat(seen.receivedAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("D-02: the client IP is the first hop of X-Forwarded-For, not Nginx's socket address")
+    void clientIpComesFromForwardedForFirstHop() throws Exception {
+        chain.answer = new FilterResult.Forwarded(new UpstreamResponse(
+                200, Map.of(), new byte[0], "orders-a", Duration.ZERO));
+
+        mvc.perform(get("/orders/42").header("X-Forwarded-For", "203.0.113.7, 10.0.0.1"))
+                .andExpect(status().isOk());
+
+        assertThat(chain.seen.request().clientIp()).isEqualTo("203.0.113.7");
+    }
+
+    @Test
+    @DisplayName("D-02: without X-Forwarded-For the socket address is used")
+    void clientIpFallsBackToRemoteAddr() throws Exception {
+        chain.answer = new FilterResult.Forwarded(new UpstreamResponse(
+                200, Map.of(), new byte[0], "orders-a", Duration.ZERO));
+
+        mvc.perform(get("/orders/42"))
+                .andExpect(status().isOk());
+
+        // MockMvc's default remote address.
+        assertThat(chain.seen.request().clientIp()).isEqualTo("127.0.0.1");
+    }
+
+    @Test
+    @DisplayName("D-05: the request is stamped with the injected clock, not the wall clock")
+    void receivedAtComesFromTheTimeSource() throws Exception {
+        chain.answer = new FilterResult.Forwarded(new UpstreamResponse(
+                200, Map.of(), new byte[0], "orders-a", Duration.ZERO));
+
+        mvc.perform(get("/orders/42"))
+                .andExpect(status().isOk());
+
+        assertThat(chain.seen.request().receivedAt()).isEqualTo(FIXED_TIME);
     }
 
     @Test
@@ -170,7 +212,7 @@ class GatewayEntryPointTest {
     @DisplayName("TC-12.3: while the readiness gate is closed every request gets 503 NOT_READY")
     void closedGateRefusesRequests() throws Exception {
         ReadinessGate closed = ReadinessGate.closed();
-        GatewayEntryPoint entryPoint = new GatewayEntryPoint(chain, closed);
+        GatewayEntryPoint entryPoint = new GatewayEntryPoint(chain, closed, () -> FIXED_TIME);
         chain.seen = null;
 
         var response = entryPoint.handle(new MockHttpServletRequest("GET", "/orders/42"), null);
@@ -208,6 +250,11 @@ class GatewayEntryPointTest {
         @Bean
         ReadinessGate readinessGate() {
             return ReadinessGate.alreadyOpen();
+        }
+
+        @Bean
+        TimeSource timeSource() {
+            return () -> FIXED_TIME;
         }
     }
 }

@@ -6,9 +6,9 @@ import dev.argus.core.model.UpstreamResponse;
 import dev.argus.core.pipeline.FilterChain;
 import dev.argus.core.pipeline.FilterResult;
 import dev.argus.core.pipeline.RequestContext;
+import dev.argus.core.time.TimeSource;
 import dev.argus.gateway.events.ReadinessGate;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -40,10 +40,12 @@ public class GatewayEntryPoint {
 
     private final FilterChain chain;
     private final ReadinessGate readiness;
+    private final TimeSource timeSource;
 
-    public GatewayEntryPoint(FilterChain chain, ReadinessGate readiness) {
+    public GatewayEntryPoint(FilterChain chain, ReadinessGate readiness, TimeSource timeSource) {
         this.chain = chain;
         this.readiness = readiness;
+        this.timeSource = timeSource;
     }
 
     @RequestMapping("/**")
@@ -58,14 +60,15 @@ public class GatewayEntryPoint {
                     .body(new RejectionBody(
                             "NOT_READY", "this gateway instance is still loading its configuration"));
         }
-        RequestContext context = RequestContext.of(toIncomingRequest(servletRequest, body));
+        RequestContext context = RequestContext.of(toIncomingRequest(servletRequest, body, timeSource));
         return switch (chain.proceed(context)) {
             case FilterResult.Forwarded forwarded -> toResponse(forwarded.response());
             case FilterResult.Rejected rejected -> toResponse(rejected);
         };
     }
 
-    private static IncomingRequest toIncomingRequest(HttpServletRequest request, byte[] body) {
+    private static IncomingRequest toIncomingRequest(
+            HttpServletRequest request, byte[] body, TimeSource timeSource) {
         String query = request.getQueryString();
         String path = query == null ? request.getRequestURI() : request.getRequestURI() + "?" + query;
         Map<String, List<String>> headers = new HashMap<>();
@@ -79,8 +82,21 @@ public class GatewayEntryPoint {
                 path,
                 headers,
                 body,
-                request.getRemoteAddr(),
-                Instant.now());
+                clientIp(request),
+                timeSource.now());
+    }
+
+    /**
+     * The caller's IP (D-02). Behind Nginx {@code getRemoteAddr()} is always the Nginx address,
+     * so when the request carries an {@code X-Forwarded-For} chain the first hop — the original
+     * client — is used instead. Without that header (direct call) the socket address is kept.
+     */
+    private static String clientIp(HttpServletRequest request) {
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor != null && !forwardedFor.isBlank()) {
+            return forwardedFor.split(",", 2)[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
     private static ResponseEntity<byte[]> toResponse(UpstreamResponse upstream) {
