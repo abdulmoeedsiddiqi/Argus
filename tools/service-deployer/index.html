@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Argus - Service Deployer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: #1e293b;
+            padding: 20px 40px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header .logo {
+            width: 40px; height: 40px;
+            background: #3b82f6;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 20px;
+        }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .header span { color: #94a3b8; font-size: 14px; }
+
+        .container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+        .card h2 { font-size: 18px; margin-bottom: 8px; }
+        .card p { color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+        }
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input[type="text"]:focus {
+            border-color: #3b82f6;
+        }
+        .form-group .hint {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .upload-area {
+            border: 2px dashed #334155;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.05);
+        }
+        .upload-area.has-file {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.05);
+        }
+        .upload-area input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .upload-icon { font-size: 48px; margin-bottom: 12px; }
+        .upload-text { font-size: 16px; color: #94a3b8; }
+        .upload-filename { font-size: 14px; color: #22c55e; margin-top: 8px; font-weight: 500; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 32px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+            justify-content: center;
+        }
+        .btn:hover { background: #2563eb; }
+        .btn:disabled { background: #334155; cursor: not-allowed; }
+
+        .steps {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: #0f172a;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #64748b;
+            border: 1px solid #1e293b;
+        }
+        .step.active { color: #3b82f6; border-color: #3b82f6; }
+        .step.done { color: #22c55e; border-color: #22c55e; }
+        .step .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #334155;
+        }
+        .step.active .dot { background: #3b82f6; }
+        .step.done .dot { background: #22c55e; }
+
+        .log {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+        .log.visible { display: block; }
+        .log-line { color: #94a3b8; }
+        .log-line.success { color: #22c55e; }
+        .log-line.error { color: #ef4444; }
+        .log-line.info { color: #3b82f6; }
+
+        .result {
+            display: none;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid #22c55e;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 20px;
+        }
+        .result.visible { display: block; }
+        .result h3 { color: #22c55e; margin-bottom: 12px; }
+        .result .url {
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result .url button {
+            background: #334155;
+            border: none;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .services-list {
+            display: grid;
+            gap: 12px;
+        }
+        .service-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: #0f172a;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+        .service-item .name { font-weight: 500; }
+        .service-item .path {
+            font-family: monospace;
+            font-size: 13px;
+            color: #3b82f6;
+        }
+        .service-item .badge {
+            padding: 4px 10px;
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">A</div>
+        <div>
+            <h1>Argus Service Deployer</h1>
+            <span>Upload a ZIP → Deploy to Gateway</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- How it works -->
+        <div class="card">
+            <h2>How it works</h2>
+            <p>Upload a ZIP file containing your service code. The deployer will automatically build, start, and register it with the Argus gateway.</p>
+            <div class="steps">
+                <div class="step" id="step-1"><span class="dot"></span> Upload ZIP</div>
+                <div class="step" id="step-2"><span class="dot"></span> Extract</div>
+                <div class="step" id="step-3"><span class="dot"></span> Build Image</div>
+                <div class="step" id="step-4"><span class="dot"></span> Start Container</div>
+                <div class="step" id="step-5"><span class="dot"></span> Register Route</div>
+            </div>
+        </div>
+
+        <!-- Deploy form -->
+        <div class="card">
+            <h2>Deploy a New Service</h2>
+            <p>Your ZIP should contain the service code (server.js, app.py, etc.). A Dockerfile will be generated automatically if not included.</p>
+
+            <form id="deployForm">
+                <div class="form-group">
+                    <label>Service Name</label>
+                    <input type="text" id="serviceName" placeholder="e.g. payment" required>
+                    <div class="hint">A short name for your service (letters, numbers, hyphens)</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Gateway Route Path</label>
+                    <input type="text" id="routePath" placeholder="e.g. /api/payments" required>
+                    <div class="hint">The URL path clients will use: http://localhost:8080<strong>/api/payments</strong></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Service Port</label>
+                    <input type="text" id="port" placeholder="8081" value="8081">
+                    <div class="hint">The port your service listens on inside the container</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Service Code (ZIP file)</label>
+                    <div class="upload-area" id="uploadArea">
+                        <input type="file" id="zipFile" accept=".zip" required>
+                        <div class="upload-icon">📦</div>
+                        <div class="upload-text">Click or drag & drop your ZIP file here</div>
+                        <div class="upload-filename" id="fileName"></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn" id="deployBtn">
+                    Deploy Service
+                </button>
+            </form>
+
+            <div class="log" id="log"></div>
+
+            <div class="result" id="result">
+                <h3>Service Deployed Successfully!</h3>
+                <p>Your service is now accessible through the Argus gateway:</p>
+                <div class="url">
+                    <span id="gatewayUrl"></span>
+                    <button onclick="copyUrl()">Copy</button>
+                </div>
+                <p style="margin-top: 12px; font-size: 13px; color: #94a3b8;">
+                    Test it: <code style="background: #0f172a; padding: 2px 8px; border-radius: 4px;">curl -H "X-API-Key: YOUR_KEY" <span id="curlUrl"></span></code>
+                </p>
+            </div>
+        </div>
+
+        <!-- Existing services -->
+        <div class="card">
+            <h2>Deployed Services</h2>
+            <p>Services currently registered with the gateway.</p>
+            <div class="services-list" id="servicesList">
+                <div style="color: #64748b; text-align: center; padding: 20px;">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const zipFile = document.getElementById('zipFile');
+        const fileName = document.getElementById('fileName');
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                zipFile.files = e.dataTransfer.files;
+                showFile(e.dataTransfer.files[0]);
+            }
+        });
+        zipFile.addEventListener('change', () => {
+            if (zipFile.files[0]) showFile(zipFile.files[0]);
+        });
+
+        function showFile(file) {
+            fileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+            uploadArea.classList.add('has-file');
+        }
+
+        // Auto-fill route path from service name
+        document.getElementById('serviceName').addEventListener('input', (e) => {
+            const name = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (name) {
+                document.getElementById('routePath').value = '/api/' + name;
+            }
+        });
+
+        // Deploy
+        document.getElementById('deployForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = document.getElementById('deployBtn');
+            const log = document.getElementById('log');
+            const result = document.getElementById('result');
+
+            btn.disabled = true;
+            btn.textContent = 'Deploying...';
+            log.classList.add('visible');
+            result.classList.remove('visible');
+            log.innerHTML = '';
+
+            const steps = ['step-1', 'step-2', 'step-3', 'step-4', 'step-5'];
+            steps.forEach(s => {
+                document.getElementById(s).classList.remove('active', 'done');
+            });
+
+            function logLine(text, type = '') {
+                const div = document.createElement('div');
+                div.className = 'log-line ' + type;
+                div.textContent = text;
+                log.appendChild(div);
+                log.scrollTop = log.scrollHeight;
+            }
+
+            function setStep(n) {
+                for (let i = 1; i < n; i++) {
+                    document.getElementById('step-' + i).classList.remove('active');
+                    document.getElementById('step-' + i).classList.add('done');
+                }
+                document.getElementById('step-' + n).classList.add('active');
+            }
+
+            setStep(1);
+            logLine('Uploading ZIP file...', 'info');
+
+            const formData = new FormData();
+            formData.append('zipfile', zipFile.files[0]);
+            formData.append('serviceName', document.getElementById('serviceName').value);
+            formData.append('routePath', document.getElementById('routePath').value);
+            formData.append('port', document.getElementById('port').value || '8081');
+
+            try {
+                setStep(2);
+                logLine('Extracting files...', 'info');
+
+                const response = await fetch('/api/deploy', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    setStep(5);
+                    setTimeout(() => {
+                        steps.forEach(s => {
+                            document.getElementById(s).classList.remove('active');
+                            document.getElementById(s).classList.add('done');
+                        });
+                    }, 500);
+
+                    logLine('Docker image built: ' + data.image, 'success');
+                    logLine('Container started: ' + data.container, 'success');
+                    logLine('Route registered!', 'success');
+                    logLine('', '');
+                    logLine('Service is live at: ' + data.gatewayUrl, 'success');
+
+                    document.getElementById('gatewayUrl').textContent = data.gatewayUrl;
+                    document.getElementById('curlUrl').textContent = data.gatewayUrl;
+                    result.classList.add('visible');
+
+                    loadServices();
+                } else {
+                    logLine('Error: ' + data.error, 'error');
+                    if (data.details) logLine(data.details, 'error');
+                }
+            } catch (err) {
+                logLine('Deploy failed: ' + err.message, 'error');
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Deploy Service';
+        });
+
+        function copyUrl() {
+            navigator.clipboard.writeText(document.getElementById('gatewayUrl').textContent);
+        }
+
+        // Load existing services
+        async function loadServices() {
+            try {
+                const res = await fetch('/api/services');
+                const services = await res.json();
+                const list = document.getElementById('servicesList');
+
+                if (services.length === 0) {
+                    list.innerHTML = '<div style="color: #64748b; text-align: center; padding: 20px;">No services deployed yet</div>';
+                    return;
+                }
+
+                list.innerHTML = services.map(s => `
+                    <div class="service-item">
+                        <div>
+                            <div class="name">${s.name}</div>
+                            <div class="path">${s.path}</div>
+                        </div>
+                        <div class="badge">Running</div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                document.getElementById('servicesList').innerHTML =
+                    '<div style="color: #ef4444; text-align: center; padding: 20px;">Could not load services</div>';
+            }
+        }
+
+        loadServices();
+    </script>
+</body>
+</html>
