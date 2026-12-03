@@ -117,6 +117,31 @@ export interface GatewayHealth {
   status?: string
 }
 
+export interface BreakerStatus {
+  upstreamId: string
+  state: string
+}
+
+export interface GatewayBreakerState {
+  instance: string
+  breakers: BreakerStatus[]
+  reachable: boolean
+}
+
+export async function fetchCircuitBreakerStates(): Promise<GatewayBreakerState[]> {
+  const results = await Promise.allSettled(
+    GATEWAY_PREFIXES.map(async (prefix, i) => {
+      const res = await fetch(`${prefix}/internal/circuit-breakers`)
+      if (!res.ok) return { instance: GATEWAY_NAMES[i], breakers: [], reachable: false }
+      const data: BreakerStatus[] = await res.json()
+      return { instance: GATEWAY_NAMES[i], breakers: data, reachable: true }
+    })
+  )
+  return results.map((r, i) =>
+    r.status === 'fulfilled' ? r.value : { instance: GATEWAY_NAMES[i], breakers: [], reachable: false }
+  )
+}
+
 export async function fetchGatewayHealth(): Promise<GatewayHealth[]> {
   const results = await Promise.allSettled(
     GATEWAY_PREFIXES.map(async (prefix, i) => {

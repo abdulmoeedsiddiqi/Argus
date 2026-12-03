@@ -3,12 +3,13 @@ import { api } from '../api/client'
 import type { UpstreamInstance } from '../api/types'
 import StatusBadge from '../components/StatusBadge'
 import { Activity, RefreshCw, Loader2, AlertTriangle } from 'lucide-react'
-import { fetchGatewayHealth } from '../api/metrics'
-import type { GatewayHealth } from '../api/metrics'
+import { fetchGatewayHealth, fetchCircuitBreakerStates } from '../api/metrics'
+import type { GatewayHealth, GatewayBreakerState } from '../api/metrics'
 
 export default function CircuitBreakers() {
   const [upstreams, setUpstreams] = useState<UpstreamInstance[]>([])
   const [health, setHealth] = useState<GatewayHealth[]>([])
+  const [breakerStates, setBreakerStates] = useState<GatewayBreakerState[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -16,13 +17,15 @@ export default function CircuitBreakers() {
     setLoading(true)
     setError(null)
     try {
-      const [upstreamData, healthData] = await Promise.allSettled([
+      const [upstreamData, healthData, breakerData] = await Promise.allSettled([
         api.get<UpstreamInstance[]>('/upstreams'),
         fetchGatewayHealth(),
+        fetchCircuitBreakerStates(),
       ])
       if (upstreamData.status === 'fulfilled') setUpstreams(upstreamData.value)
       else setError('Could not load upstream instances from Admin API')
       if (healthData.status === 'fulfilled') setHealth(healthData.value)
+      if (breakerData.status === 'fulfilled') setBreakerStates(breakerData.value)
     } catch {
       setError('Failed to load data')
     } finally {
@@ -79,6 +82,55 @@ export default function CircuitBreakers() {
           {' '}To demo: <code className="bg-argus-bg px-1 rounded">POST http://localhost:8081/fault?mode=fail</code> then send requests.
         </div>
       </div>
+
+      {/* Live circuit breaker states per gateway */}
+      {breakerStates.some(gw => gw.breakers.length > 0) && (
+        <div className="bg-argus-card border border-argus-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-argus-border">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Activity size={14} className="text-argus-accent" />
+              Live Circuit Breaker States
+              <span className="text-xs text-argus-muted font-normal">(per gateway instance)</span>
+            </h3>
+          </div>
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-argus-border">
+                <th className="px-4 py-2 text-left text-xs font-medium text-argus-muted uppercase">Upstream</th>
+                {breakerStates.map(gw => (
+                  <th key={gw.instance} className="px-4 py-2 text-center text-xs font-medium text-argus-muted uppercase">{gw.instance}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-argus-border">
+              {[...new Set(breakerStates.flatMap(gw => gw.breakers.map(b => b.upstreamId)))].sort().map(upstreamId => (
+                <tr key={upstreamId} className="hover:bg-argus-bg/50">
+                  <td className="px-4 py-2 font-mono text-sm">{upstreamId}</td>
+                  {breakerStates.map(gw => {
+                    const breaker = gw.breakers.find(b => b.upstreamId === upstreamId)
+                    const state = breaker?.state || (gw.reachable ? '—' : '?')
+                    const color = state === 'CLOSED' ? 'text-green-400 bg-green-500/10 border-green-500/30'
+                      : state === 'OPEN' ? 'text-red-400 bg-red-500/10 border-red-500/30'
+                      : state === 'HALF_OPEN' ? 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30'
+                      : 'text-argus-muted'
+                    return (
+                      <td key={gw.instance} className="px-4 py-2 text-center">
+                        {state !== '—' && state !== '?' ? (
+                          <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${color}`}>
+                            {state}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-argus-muted">{state}</span>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-300 text-sm">{error}</div>

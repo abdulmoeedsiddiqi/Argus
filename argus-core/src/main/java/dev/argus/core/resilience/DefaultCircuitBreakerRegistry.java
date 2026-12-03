@@ -2,6 +2,7 @@ package dev.argus.core.resilience;
 
 import dev.argus.core.time.TimeSource;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -25,5 +26,11 @@ public final class DefaultCircuitBreakerRegistry implements CircuitBreakerRegist
     public CircuitBreaker forUpstream(String upstreamId) {
         return breakers.computeIfAbsent(upstreamId,
                 id -> new CircuitBreaker(id, policy, timeSource));
+    }
+
+    public Map<String, CircuitStateName> snapshot() {
+        Map<String, CircuitStateName> result = new ConcurrentHashMap<>();
+        breakers.forEach((id, breaker) -> result.put(id, breaker.currentState()));
+        return result;
     }
 }
