@@ -13,6 +13,9 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Consumes request events from all gateway instances, records each one exactly once
@@ -26,6 +29,7 @@ public class RequestEventConsumer {
 
     private final UsageLedgerRepository ledger;
     private final KafkaTemplate<String, EnforcementDecision> enforcementProducer;
+    private final Set<String> alreadyBlocked = ConcurrentHashMap.newKeySet();
 
     public RequestEventConsumer(UsageLedgerRepository ledger,
                                 KafkaTemplate<String, EnforcementDecision> enforcementProducer) {
@@ -53,6 +57,21 @@ public class RequestEventConsumer {
     private void checkQuota(String consumerId, String apiKeyId) {
         YearMonth currentMonth = YearMonth.now(ZoneOffset.UTC);
         long usage = ledger.monthlyUsage(consumerId, currentMonth);
-        log.debug("Consumer {} monthly usage: {}", consumerId, usage);
+        Optional<Long> quota = ledger.monthlyQuota(consumerId);
+        log.debug("Consumer {} monthly usage: {} (quota: {})", consumerId, usage, quota.orElse(null));
+
+        if (apiKeyId != null && quota.isPresent() && usage >= quota.get()
+                && alreadyBlocked.add(apiKeyId)) {
+            publishQuotaExceeded(apiKeyId, usage, quota.get());
+        }
+    }
+
+    private void publishQuotaExceeded(String apiKeyId, long usage, long quota) {
+        EnforcementDecision decision = new EnforcementDecision(
+                apiKeyId, EnforcementDecision.Action.QUOTA_EXCEEDED,
+                "monthly quota exceeded (" + usage + "/" + quota + ")",
+                "metering", Instant.now(), null);
+        enforcementProducer.send(Topics.ENFORCEMENT, apiKeyId, decision);
+        log.info("Published QUOTA_EXCEEDED for key {} ({}/{})", apiKeyId, usage, quota);
     }
 }

@@ -1,10 +1,12 @@
 package dev.argus.metering.persistence;
 
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.YearMonth;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -35,5 +37,22 @@ public class UsageLedgerRepository {
                 WHERE consumer_id = ? AND occurred_at >= ? AND occurred_at < ?
                 """, Long.class, consumerId, java.sql.Timestamp.from(start), java.sql.Timestamp.from(end));
         return count != null ? count : 0;
+    }
+
+    /**
+     * The monthly request quota of the plan this consumer is on, read from the shared config
+     * tables owned by argus-admin. Empty when the consumer (or its plan) is unknown here.
+     */
+    public Optional<Long> monthlyQuota(String consumerId) {
+        try {
+            Long quota = jdbc.queryForObject("""
+                    SELECT p.monthly_quota
+                    FROM consumers c JOIN plans p ON c.plan_id = p.id
+                    WHERE c.id = ?
+                    """, Long.class, consumerId);
+            return Optional.ofNullable(quota);
+        } catch (EmptyResultDataAccessException notFound) {
+            return Optional.empty();
+        }
     }
 }

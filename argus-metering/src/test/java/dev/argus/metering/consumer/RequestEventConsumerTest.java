@@ -11,9 +11,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 
+import dev.argus.contracts.Topics;
+
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -65,6 +69,49 @@ class RequestEventConsumerTest {
         consumer.onRequestEvent(event);
 
         verify(ledger, never()).monthlyUsage(any(), any());
+    }
+
+    @Test
+    void publishesQuotaExceededWhenUsageReachesQuota() {
+        RequestEvent event = requestEvent("consumer-1", "key-1");
+        when(ledger.recordEvent(any(), any(), any(), any(), anyInt(), anyLong(), any()))
+                .thenReturn(true);
+        when(ledger.monthlyUsage(any(), any())).thenReturn(100L);
+        when(ledger.monthlyQuota("consumer-1")).thenReturn(Optional.of(100L));
+
+        consumer.onRequestEvent(event);
+
+        ArgumentCaptor<EnforcementDecision> sent = ArgumentCaptor.forClass(EnforcementDecision.class);
+        verify(enforcementProducer).send(eq(Topics.ENFORCEMENT), eq("key-1"), sent.capture());
+        assertThat(sent.getValue().action()).isEqualTo(EnforcementDecision.Action.QUOTA_EXCEEDED);
+        assertThat(sent.getValue().apiKeyId()).isEqualTo("key-1");
+    }
+
+    @Test
+    void doesNotPublishWhenUnderQuota() {
+        RequestEvent event = requestEvent("consumer-1", "key-1");
+        when(ledger.recordEvent(any(), any(), any(), any(), anyInt(), anyLong(), any()))
+                .thenReturn(true);
+        when(ledger.monthlyUsage(any(), any())).thenReturn(50L);
+        when(ledger.monthlyQuota("consumer-1")).thenReturn(Optional.of(100L));
+
+        consumer.onRequestEvent(event);
+
+        verify(enforcementProducer, never()).send(any(), any(), any());
+    }
+
+    @Test
+    void blocksEachKeyAtMostOnce() {
+        RequestEvent event = requestEvent("consumer-1", "key-1");
+        when(ledger.recordEvent(any(), any(), any(), any(), anyInt(), anyLong(), any()))
+                .thenReturn(true);
+        when(ledger.monthlyUsage(any(), any())).thenReturn(150L);
+        when(ledger.monthlyQuota("consumer-1")).thenReturn(Optional.of(100L));
+
+        consumer.onRequestEvent(event);
+        consumer.onRequestEvent(requestEvent("consumer-1", "key-1"));
+
+        verify(enforcementProducer, times(1)).send(any(), any(), any());
     }
 
     private RequestEvent requestEvent(String consumerId, String apiKeyId) {
