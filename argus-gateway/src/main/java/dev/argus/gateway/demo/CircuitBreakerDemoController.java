@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -28,5 +29,11 @@ public class CircuitBreakerDemoController {
                 .sorted(Map.Entry.comparingByKey())
                 .map(e -> new BreakerStatus(e.getKey(), e.getValue().name()))
                 .toList();
+    }
+
+    @PostMapping("/internal/circuit-breakers/reset")
+    public Map<String, String> reset() {
+        registry.resetAll();
+        return Map.of("status", "all breakers cleared");
     }
 }

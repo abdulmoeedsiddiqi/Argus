@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { api } from '../api/client'
 import type { UpstreamInstance } from '../api/types'
 import StatusBadge from '../components/StatusBadge'
-import { Activity, RefreshCw, Loader2, AlertTriangle } from 'lucide-react'
-import { fetchGatewayHealth, fetchCircuitBreakerStates } from '../api/metrics'
+import { Activity, RefreshCw, Loader2, AlertTriangle, RotateCcw } from 'lucide-react'
+import { fetchGatewayHealth, fetchCircuitBreakerStates, resetCircuitBreakers } from '../api/metrics'
 import type { GatewayHealth, GatewayBreakerState } from '../api/metrics'
 
 export default function CircuitBreakers() {
@@ -86,12 +86,18 @@ export default function CircuitBreakers() {
       {/* Live circuit breaker states per gateway */}
       {breakerStates.some(gw => gw.breakers.length > 0) && (
         <div className="bg-argus-card border border-argus-border rounded-lg overflow-hidden">
-          <div className="px-4 py-3 border-b border-argus-border">
+          <div className="px-4 py-3 border-b border-argus-border flex items-center justify-between">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Activity size={14} className="text-argus-accent" />
               Live Circuit Breaker States
               <span className="text-xs text-argus-muted font-normal">(per gateway instance)</span>
             </h3>
+            <button
+              onClick={async () => { await resetCircuitBreakers(); load() }}
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-argus-bg border border-argus-border hover:border-yellow-500/50 text-xs rounded text-yellow-400"
+            >
+              <RotateCcw size={12} /> Reset All Breakers
+            </button>
           </div>
           <table className="w-full">
             <thead>

@@ -33,4 +33,8 @@ public final class DefaultCircuitBreakerRegistry implements CircuitBreakerRegist
         breakers.forEach((id, breaker) -> result.put(id, breaker.currentState()));
         return result;
     }
+
+    public void resetAll() {
+        breakers.clear();
+    }
 }

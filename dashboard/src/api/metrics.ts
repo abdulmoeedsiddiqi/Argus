@@ -142,6 +142,12 @@ export async function fetchCircuitBreakerStates(): Promise<GatewayBreakerState[]
   )
 }
 
+export async function resetCircuitBreakers(): Promise<void> {
+  await Promise.allSettled(
+    GATEWAY_PREFIXES.map(prefix => fetch(`${prefix}/internal/circuit-breakers/reset`, { method: 'POST' }))
+  )
+}
+
 export async function fetchGatewayHealth(): Promise<GatewayHealth[]> {
   const results = await Promise.allSettled(
     GATEWAY_PREFIXES.map(async (prefix, i) => {
