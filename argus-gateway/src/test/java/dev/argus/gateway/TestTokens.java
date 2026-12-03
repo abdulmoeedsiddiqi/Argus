@@ -25,6 +25,17 @@ public final class TestTokens {
         return sign(JWSAlgorithm.HS256, SECRET, claims(ISSUER, subject, plan, expiresAt));
     }
 
+    /** A token like {@link #valid} but also carrying a not-before (nbf) time. */
+    public static String validFrom(String subject, String plan, Instant notBefore, Instant expiresAt) {
+        JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
+                .issuer(ISSUER)
+                .subject(subject)
+                .claim("plan", plan)
+                .notBeforeTime(Date.from(notBefore))
+                .expirationTime(Date.from(expiresAt));
+        return sign(JWSAlgorithm.HS256, SECRET, builder.build());
+    }
+
     public static JWTClaimsSet claims(String issuer, String subject, String plan, Instant expiresAt) {
         JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder();
         if (issuer != null) {

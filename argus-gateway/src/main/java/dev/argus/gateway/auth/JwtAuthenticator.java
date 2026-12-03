@@ -27,6 +27,7 @@ import java.util.Optional;
  *   <li>its signature matches the shared secret;</li>
  *   <li>its issuer is the configured one;</li>
  *   <li>its expiry time is still ahead of the clock (no grace period);</li>
+ *   <li>its not-before time (nbf), if present, has been reached;</li>
  *   <li>it names a subject (the consumer) and a plan.</li>
  * </ol>
  * Any failure gives an empty result. The token is never logged or put into a message.
@@ -75,6 +76,7 @@ public final class JwtAuthenticator implements Authenticator {
                 .flatMap(this::verifiedClaims)
                 .filter(this::isFromExpectedIssuer)
                 .filter(this::isNotExpired)
+                .filter(this::isAlreadyValid)
                 .flatMap(JwtAuthenticator::toPrincipal);
     }
 
@@ -99,6 +101,15 @@ public final class JwtAuthenticator implements Authenticator {
     private boolean isNotExpired(JWTClaimsSet claims) {
         Date expiresAt = claims.getExpirationTime();
         return expiresAt != null && time.now().isBefore(expiresAt.toInstant());
+    }
+
+    /**
+     * D-03: a token with a not-before (nbf) claim is refused until that time is reached. A token
+     * without nbf is accepted (nbf is optional); nbf exactly equal to now is valid.
+     */
+    private boolean isAlreadyValid(JWTClaimsSet claims) {
+        Date notBefore = claims.getNotBeforeTime();
+        return notBefore == null || !time.now().isBefore(notBefore.toInstant());
     }
 
     private static Optional<Principal> toPrincipal(JWTClaimsSet claims) {

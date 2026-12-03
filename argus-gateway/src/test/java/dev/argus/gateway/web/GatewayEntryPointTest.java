@@ -166,6 +166,21 @@ class GatewayEntryPointTest {
     }
 
     @Test
+    @DisplayName("D-06: a 504 body names the reason but not the internal upstream id or timeout")
+    void upstreamTimeoutDoesNotLeakInternals() throws Exception {
+        chain.failure = new UpstreamTimeoutException(
+                "upstream orders-a did not answer within PT2S", null);
+
+        mvc.perform(get("/orders/42"))
+                .andExpect(status().isGatewayTimeout())
+                .andExpect(jsonPath("$.reason").value("UPSTREAM_TIMEOUT"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("orders-a"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("PT2S"))));
+    }
+
+    @Test
     @DisplayName("QR-18: an unreachable upstream becomes 503 with reason NO_HEALTHY_UPSTREAM")
     void unreachableUpstreamBecomes503() throws Exception {
         chain.failure = new NoHealthyUpstreamException("orders-a could not be reached", null);

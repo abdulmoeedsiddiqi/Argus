@@ -13,6 +13,7 @@ import com.nimbusds.jwt.PlainJWT;
 import dev.argus.core.model.HttpMethod;
 import dev.argus.core.model.IncomingRequest;
 import dev.argus.core.model.Principal;
+import dev.argus.gateway.TestTokens;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -57,6 +58,24 @@ class JwtAuthenticatorTest {
     @DisplayName("TC-05.2 (BVA): a token that expired 1 second ago is refused")
     void tokenExpiredOneSecondAgoIsRefused() {
         assertThat(authenticate(valid("partner-api", "pro", NOW.minusSeconds(1)))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("BB-22 (D-03): a token whose not-before (nbf) is still in the future is refused")
+    void tokenNotYetValidIsRefused() {
+        // nbf one second ahead of the clock: the token is not yet usable.
+        String token = TestTokens.validFrom(
+                "partner-api", "pro", NOW.plusSeconds(1), NOW.plusSeconds(3600));
+
+        assertThat(authenticate(token)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("BB-22 (D-03, BVA): a token whose nbf is exactly now is accepted")
+    void tokenValidFromNowIsAccepted() {
+        String token = TestTokens.validFrom("partner-api", "pro", NOW, NOW.plusSeconds(3600));
+
+        assertThat(authenticate(token)).isPresent();
     }
 
     @Test

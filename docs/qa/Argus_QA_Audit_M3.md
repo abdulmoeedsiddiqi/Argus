@@ -17,7 +17,7 @@
 | Unit tests (all modules) | **PASS** — argus‑core 184/184; mock‑service 11/11; admin, metering, abuse green; gateway unit tests green |
 | Integration tests | **PARTIAL** — Postgres‑backed tests pass; Kafka‑backed integration tests do not initialise in this Docker‑in‑Docker environment; 1 flaky health‑check test |
 | Black‑box (RTM FRs, live) | **PASS** for M1, M2, M5, M6; **PASS with a distributed‑correctness caveat** for M3 (see F‑1) |
-| White‑box (M2 defect CAPAs) | **IN PROGRESS** — D‑01, D‑08, D‑02, D‑05 fixed test‑first during this audit; remaining open: D‑03, D‑06, D‑09/S‑01, S‑02, S‑06…S‑08; S‑03/S‑04 partial |
+| White‑box (M2 defect CAPAs) | **IN PROGRESS** — D‑01, D‑08, D‑02, D‑05, D‑03, D‑06 fixed test‑first during this audit; remaining open: D‑09/S‑01, S‑02, S‑06…S‑08; S‑03/S‑04 partial |
 | New runtime findings | Redis absent → rate limit degrades to per‑instance (F‑1); M7 rule cannot fire actionably (F‑2); fixes applied this session (F‑6…F‑8) |
 
 **Top priority actions:** F‑1 (run Redis / fix the `redis` host resolution), the M2 CAPA backlog (Section 6), and F‑2 (M7 design decision).
@@ -95,10 +95,10 @@ The SE431 M2 report logged 12 inspection defects (D‑01…D‑12) and 8 SonarQu
 |---|---|---|---|
 | D‑01 | `ApiKeyCache.onChange` fails **open** on an unreadable key change (revocation stays usable) | before demo | **FIXED (this audit)** — now fails closed: an unreadable change removes the key named by `change.entityId()`; regression test BB‑30 added (`ApiKeyCacheListenerTest`) and green |
 | D‑02 | `GatewayEntryPoint` uses `getRemoteAddr()` (always Nginx) instead of `X‑Forwarded‑For` | before demo | **FIXED (this audit)** — `clientIp()` now takes the first hop of `X‑Forwarded‑For` (real client) and falls back to `getRemoteAddr()` for direct calls; regression tests added (`GatewayEntryPointTest`) and green. **Unblocks M7** (per‑client rules now see the real IP) |
-| D‑03 | `JwtAuthenticator.isNotExpired` ignores `nbf` (not‑before) | before demo | **OPEN** — only `exp` checked; test BB‑22 not added |
+| D‑03 | `JwtAuthenticator.isNotExpired` ignores `nbf` (not‑before) | before demo | **FIXED (this audit)** — `isAlreadyValid` now refuses a token whose `nbf` is still in the future (nbf exactly now accepted, nbf absent accepted); BB‑22 added (`JwtAuthenticatorTest`) and green |
 | D‑04 | JWT caller gets a `Principal` with no API‑key id (no counting key for M3/M6) | M3 | **OPEN** — relevant now that M3/M6 exist |
 | D‑05 | `receivedAt` uses `Instant.now()` instead of `TimeSource` | before demo | **FIXED (this audit)** — `GatewayEntryPoint` now takes an injected `TimeSource` and stamps `timeSource.now()`; regression test (fixed‑clock bean) added and green |
-| D‑06 | 503/504 messages leak internal upstream id + timeout to the client | M3 | **OPEN** — `JdkHttpUpstreamClient` still returns `"upstream <id> did not answer within <timeout>"` |
+| D‑06 | 503/504 messages leak internal upstream id + timeout to the client | M3 | **FIXED (this audit)** — the detailed message (`upstream <id> did not answer within <timeout>`) stays in the log; `GatewayExceptionHandler` now returns the reason code with a generic client message (no instance id, no timeout); regression test added (`GatewayEntryPointTest`) and green |
 | D‑08 | `ConfigTopicConsumer.run` thread dies on `RuntimeException`; readiness gate stays open → frozen config | before demo | **FIXED (this audit)** — on failure it now closes the readiness gate and reconnects with back‑off (restart loop); `ReadinessGate.close()` added; regression test `ConfigTopicConsumerRestartTest` added (no broker needed) and green |
 | D‑09 / S‑01 | `ConfigRepublisher.republishAll` `@Transactional` via self‑invocation (no proxy → no transaction) | before demo | **OPEN** — `@Transactional` still on the self‑called method |
 | S‑02 | `UpstreamDto` URL regex can backtrack super‑linearly | before demo | **OPEN** — pattern unchanged (not made possessive) |
@@ -106,7 +106,7 @@ The SE431 M2 report logged 12 inspection defects (D‑01…D‑12) and 8 SonarQu
 | S‑06…S‑08 | Rename filter field `ORDER` → `FILTER_ORDER` | before demo | **OPEN** — all filters still use `ORDER` |
 | D‑07, D‑12, S‑05 | Accepted / justified | — | OK (no action required) |
 
-**Verdict: CAPA closure in progress.** **D‑01, D‑08, D‑02 and D‑05 were fixed test‑first during this audit** — the fail‑closed key cache (with BB‑30), the consumer restart/gate‑close, the real client IP via `X‑Forwarded‑For`, and the injected `TimeSource`. That leaves 5 actionable CAPAs open (D‑03, D‑06, D‑09/S‑01, S‑02, S‑06…S‑08) and 1 partial (S‑03/S‑04); BB‑22 and WB‑01 still to add. The M2 quality backlog remains the biggest SE431 (SQA) concern because the CAPA log is a graded artifact and the risk register (R‑05, R‑12) depends on these being closed, but the two highest‑risk fail‑unsafe defects are now resolved and regression‑tested.
+**Verdict: CAPA closure in progress.** **D‑01, D‑08, D‑02, D‑05, D‑03 and D‑06 were fixed test‑first during this audit** — the fail‑closed key cache (with BB‑30), the consumer restart/gate‑close, the real client IP via `X‑Forwarded‑For`, the injected `TimeSource`, the JWT `nbf` check (with BB‑22), and the generic upstream‑failure message that no longer leaks the instance id/timeout. That leaves 3 actionable CAPAs open (D‑09/S‑01, S‑02, S‑06…S‑08) and 1 partial (S‑03/S‑04); WB‑01 still to add. The M2 quality backlog remains the biggest SE431 (SQA) concern because the CAPA log is a graded artifact and the risk register (R‑05, R‑12) depends on these being closed, but the two highest‑risk fail‑unsafe defects are now resolved and regression‑tested.
 
 ---
 
@@ -148,7 +148,7 @@ Root cause: the `redis` container was **not running** (gateway logs showed `Unkn
 ## 9. Prioritised action list
 
 1. ~~**Start/fix Redis** and re‑verify QR‑02 cross‑instance rate limiting (F‑1).~~ **DONE during the audit** — Redis started, QR‑02 verified holding. Remaining: keep Redis in the standard stack start‑up and add a fallback health signal.
-2. **Burn down the M2 CAPA backlog** with the designed regression tests: ✅ D‑01 (fail‑closed + BB‑30), ✅ D‑08 (restart consumer + close gate), ✅ D‑02/D‑05 (XFF + TimeSource); remaining: D‑09/S‑01 (transaction), D‑03 (nbf + BB‑22), S‑02, S‑03/S‑04 (equals/hashCode), S‑06…S‑08 (rename). *(graded SQA artifact)*
+2. **Burn down the M2 CAPA backlog** with the designed regression tests: ✅ D‑01 (fail‑closed + BB‑30), ✅ D‑08 (restart consumer + close gate), ✅ D‑02/D‑05 (XFF + TimeSource), ✅ D‑03 (nbf + BB‑22), ✅ D‑06 (no internal leak on 503/504); remaining: D‑09/S‑01 (transaction), S‑02, S‑03/S‑04 (equals/hashCode), S‑06…S‑08 (rename). *(graded SQA artifact)*
 3. **Decide M7** detection/enforcement model (F‑2); it depends on D‑02.
 4. **Triage the flaky health‑check test** (F‑3) and run the Kafka integration suite on a real Docker host/CI.
 5. **Verify `main` protection + milestone tags** (F‑4) and the dashboard Redis indicator (F‑5).

@@ -52,10 +52,20 @@ public class GatewayExceptionHandler {
     /** Caused by a backend (503, 504). */
     @ExceptionHandler(UpstreamException.class)
     ResponseEntity<RejectionBody> onUpstreamFailure(UpstreamException failure) {
+        // D-06: the detailed message names the upstream instance id and the configured timeout;
+        // that stays in the log. The client gets the reason code and a generic message only.
         LOG.warn("upstream failure: {}", failure.getMessage());
         RejectionReason reason =
                 REASONS.getOrDefault(failure.getClass(), RejectionReason.NO_HEALTHY_UPSTREAM);
-        return body(failure.httpStatus(), reason.name(), failure.getMessage());
+        return body(failure.httpStatus(), reason.name(), clientMessage(reason));
+    }
+
+    /** A generic, safe message for the client that reveals no internal topology or configuration. */
+    private static String clientMessage(RejectionReason reason) {
+        return switch (reason) {
+            case UPSTREAM_TIMEOUT -> "the upstream service did not respond in time";
+            default -> "the upstream service is currently unavailable";
+        };
     }
 
     /** Anything unexpected: logged in full, answered without internal details. */
