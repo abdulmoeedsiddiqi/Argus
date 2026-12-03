@@ -40,6 +40,12 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+  metrics:
+    distribution:
+      # Publish latency histogram buckets for proxied requests so the console can compute a
+      # real p95 across all three gateways (buckets are mergeable; a client-side quantile is not).
+      percentiles-histogram:
+        http.server.requests: true
   endpoint:
     health:
       probes:
