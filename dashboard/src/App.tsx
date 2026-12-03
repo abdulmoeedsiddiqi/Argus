@@ -10,6 +10,7 @@ import AuditLog from './pages/AuditLog'
 import CircuitBreakers from './pages/CircuitBreakers'
 import Abuse from './pages/Abuse'
 import RequestTester from './pages/RequestTester'
+import ServiceDeployer from './pages/ServiceDeployer'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/circuit-breakers" element={<CircuitBreakers />} />
         <Route path="/abuse" element={<Abuse />} />
         <Route path="/request-tester" element={<RequestTester />} />
+        <Route path="/deploy" element={<ServiceDeployer />} />
       </Route>
     </Routes>
   )

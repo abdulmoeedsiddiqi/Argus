@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Route, Users, Key, Layers, Server,
-  FileText, Shield, Activity, LogOut, Zap
+  FileText, Shield, Activity, LogOut, Zap, Upload
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -14,6 +14,7 @@ const navItems = [
     { to: '/routes', icon: Route, text: 'Routes & upstreams' },
     { to: '/consumers', icon: Users, text: 'Consumers & keys' },
     { to: '/plans', icon: Layers, text: 'Rate limits & quotas' },
+    { to: '/deploy', icon: Upload, text: 'Deploy service' },
   ]},
   { label: 'MONITORING', items: [
     { to: '/circuit-breakers', icon: Activity, text: 'Circuit breakers' },
