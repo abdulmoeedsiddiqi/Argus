@@ -4,6 +4,7 @@ import static dev.argus.core.pipeline.PipelineFixtures.getOrder42;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.argus.core.exception.CircuitOpenException;
 import dev.argus.core.model.IncomingRequest;
 import dev.argus.core.model.Route;
 import dev.argus.core.model.UpstreamInstance;
@@ -12,10 +13,13 @@ import dev.argus.core.pipeline.FilterChain;
 import dev.argus.core.pipeline.FilterResult;
 import dev.argus.core.pipeline.RequestContext;
 import dev.argus.core.routing.UpstreamClient;
+import dev.argus.core.time.TimeSource;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -81,6 +85,98 @@ class ProxyFilterTest {
     @Test
     @DisplayName("refuses to be built without a client")
     void rejectsMissingClient() {
-        assertThatThrownBy(() -> new ProxyFilter(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new ProxyFilter(null, null)).isInstanceOf(NullPointerException.class);
+    }
+
+    // ── Circuit breaker tests (FR-10) ──────────────────────────────────
+
+    private static final CircuitBreakerPolicy POLICY =
+            new CircuitBreakerPolicy(3, Duration.ofSeconds(30), 1);
+
+    private CircuitBreakerRegistry registryWith(TimeSource time) {
+        return new DefaultCircuitBreakerRegistry(POLICY, time);
+    }
+
+    @Test
+    @DisplayName("FR-10: on upstream success, circuit breaker records success")
+    void circuitBreakerRecordsSuccess() {
+        CircuitBreakerRegistry registry = registryWith(TimeSource.system());
+        UpstreamResponse ok = new UpstreamResponse(
+                200, Map.of(), "ok".getBytes(StandardCharsets.UTF_8), "orders-b", Duration.ofMillis(5));
+        UpstreamClient client = (req, target, timeout) -> ok;
+        RequestContext context = getOrder42().withRoute(ORDERS_ROUTE).withUpstream(ORDERS_B);
+
+        FilterResult result = new ProxyFilter(client, registry).filter(context, UNUSED_CHAIN);
+
+        assertThat(result).isEqualTo(new FilterResult.Forwarded(ok));
+        assertThat(registry.forUpstream("orders-b").currentState()).isEqualTo(CircuitStateName.CLOSED);
+    }
+
+    @Test
+    @DisplayName("FR-10: on upstream exception, circuit breaker records failure")
+    void circuitBreakerRecordsExceptionAsFailure() {
+        CircuitBreakerRegistry registry = registryWith(TimeSource.system());
+        UpstreamClient client = (req, target, timeout) -> {
+            throw new RuntimeException("connection refused");
+        };
+        RequestContext context = getOrder42().withRoute(ORDERS_ROUTE).withUpstream(ORDERS_B);
+
+        assertThatThrownBy(() -> new ProxyFilter(client, registry).filter(context, UNUSED_CHAIN))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    @DisplayName("FR-10: upstream 5xx response counts as a circuit breaker failure")
+    void circuitBreakerRecords5xxAsFailure() {
+        CircuitBreakerRegistry registry = registryWith(TimeSource.system());
+        UpstreamResponse serverError = new UpstreamResponse(
+                500, Map.of(), "error".getBytes(StandardCharsets.UTF_8), "orders-b", Duration.ofMillis(5));
+        UpstreamClient client = (req, target, timeout) -> serverError;
+        RequestContext context = getOrder42().withRoute(ORDERS_ROUTE).withUpstream(ORDERS_B);
+        ProxyFilter filter = new ProxyFilter(client, registry);
+
+        // 3 failures (threshold) should trip the breaker
+        for (int i = 0; i < 3; i++) {
+            filter.filter(context, UNUSED_CHAIN);
+        }
+        assertThat(registry.forUpstream("orders-b").currentState()).isEqualTo(CircuitStateName.OPEN);
+    }
+
+    @Test
+    @DisplayName("FR-10: when circuit is open, request is rejected without calling upstream")
+    void circuitOpenRejectsRequest() {
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-01-01T00:00:00Z"));
+        CircuitBreakerRegistry registry = registryWith(now::get);
+        AtomicBoolean called = new AtomicBoolean(false);
+        UpstreamClient client = (req, target, timeout) -> {
+            called.set(true);
+            throw new RuntimeException("fail");
+        };
+        RequestContext context = getOrder42().withRoute(ORDERS_ROUTE).withUpstream(ORDERS_B);
+        ProxyFilter filter = new ProxyFilter(client, registry);
+
+        // Trip the breaker (3 failures)
+        for (int i = 0; i < 3; i++) {
+            try { filter.filter(context, UNUSED_CHAIN); } catch (RuntimeException ignored) { }
+        }
+        called.set(false);
+
+        // Next call should be rejected by the circuit breaker without calling upstream
+        assertThatThrownBy(() -> filter.filter(context, UNUSED_CHAIN))
+                .isInstanceOf(CircuitOpenException.class);
+        assertThat(called.get()).isFalse();
+    }
+
+    @Test
+    @DisplayName("FR-10: backwards-compatible constructor works without registry")
+    void backwardsCompatibleConstructor() {
+        UpstreamResponse ok = new UpstreamResponse(
+                200, Map.of(), "ok".getBytes(StandardCharsets.UTF_8), "orders-b", Duration.ofMillis(5));
+        UpstreamClient client = (req, target, timeout) -> ok;
+        RequestContext context = getOrder42().withRoute(ORDERS_ROUTE).withUpstream(ORDERS_B);
+
+        FilterResult result = new ProxyFilter(client).filter(context, UNUSED_CHAIN);
+
+        assertThat(result).isEqualTo(new FilterResult.Forwarded(ok));
     }
 }

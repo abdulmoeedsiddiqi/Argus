@@ -21,6 +21,9 @@ import dev.argus.core.ratelimit.RateLimitFilter;
 import dev.argus.core.ratelimit.RateLimiter;
 import dev.argus.gateway.ratelimit.PlanConfigApplier;
 import dev.argus.gateway.ratelimit.RedisRateLimiter;
+import dev.argus.core.resilience.CircuitBreakerPolicy;
+import dev.argus.core.resilience.CircuitBreakerRegistry;
+import dev.argus.core.resilience.DefaultCircuitBreakerRegistry;
 import dev.argus.core.resilience.ProxyFilter;
 import dev.argus.core.routing.CanarySelector;
 import dev.argus.core.routing.HealthChecker;
@@ -162,8 +165,14 @@ public class PipelineConfiguration {
     }
 
     @Bean
-    GatewayFilter proxyFilter(UpstreamClient client) {
-        return new ProxyFilter(client);
+    CircuitBreakerRegistry circuitBreakerRegistry(TimeSource timeSource) {
+        CircuitBreakerPolicy policy = new CircuitBreakerPolicy(5, Duration.ofSeconds(30), 2);
+        return new DefaultCircuitBreakerRegistry(policy, timeSource);
+    }
+
+    @Bean
+    GatewayFilter proxyFilter(UpstreamClient client, CircuitBreakerRegistry breakerRegistry) {
+        return new ProxyFilter(client, breakerRegistry);
     }
 
     @Bean

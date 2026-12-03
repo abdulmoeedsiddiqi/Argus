@@ -15,17 +15,23 @@ import java.util.Objects;
  * through the {@link UpstreamClient} port, with the timeout of the matched route, and returns
  * the upstream's response.
  *
- * <p>The circuit breaker and the retry policy are added here with module M4.
+ * <p>When a {@link CircuitBreakerRegistry} is provided, each upstream instance gets its own
+ * circuit breaker. The breaker is checked before calling the upstream and updated after.
  */
 public final class ProxyFilter implements GatewayFilter {
 
-    /** Runs after authentication (100), enforcement (200), rate limit (300) and routing (400). */
     public static final int ORDER = 500;
 
     private final UpstreamClient client;
+    private final CircuitBreakerRegistry breakerRegistry;
+
+    public ProxyFilter(UpstreamClient client, CircuitBreakerRegistry breakerRegistry) {
+        this.client = Objects.requireNonNull(client, "client");
+        this.breakerRegistry = breakerRegistry;
+    }
 
     public ProxyFilter(UpstreamClient client) {
-        this.client = Objects.requireNonNull(client, "client");
+        this(client, null);
     }
 
     @Override
@@ -34,8 +40,26 @@ public final class ProxyFilter implements GatewayFilter {
                 new IllegalStateException("no upstream chosen: the routing filter must run first"));
         Route route = context.matchedRoute().orElseThrow(() ->
                 new IllegalStateException("no route matched: the routing filter must run first"));
-        UpstreamResponse response = client.send(context.request(), target, route.timeout());
-        return new FilterResult.Forwarded(response);
+
+        if (breakerRegistry == null) {
+            UpstreamResponse response = client.send(context.request(), target, route.timeout());
+            return new FilterResult.Forwarded(response);
+        }
+
+        CircuitBreaker breaker = breakerRegistry.forUpstream(target.id());
+        breaker.acquirePermission();
+        try {
+            UpstreamResponse response = client.send(context.request(), target, route.timeout());
+            if (response.status() >= 500) {
+                breaker.onFailure();
+            } else {
+                breaker.onSuccess();
+            }
+            return new FilterResult.Forwarded(response);
+        } catch (Exception e) {
+            breaker.onFailure();
+            throw e;
+        }
     }
 
     @Override

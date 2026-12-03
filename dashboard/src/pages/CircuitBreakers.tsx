@@ -73,9 +73,10 @@ export default function CircuitBreakers() {
       <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 text-blue-300 text-xs flex items-start gap-2">
         <AlertTriangle size={14} className="mt-0.5 shrink-0" />
         <div>
-          <strong>Note:</strong> Circuit breaker states live in-memory on each gateway instance and are not currently exposed via an API.
-          The table below shows registered upstream instances from the Admin API.
+          <strong>Note:</strong> Circuit breakers are wired into the proxy filter (5 failures in 30s trips the breaker).
+          States live in-memory on each gateway instance. The table below shows registered upstream instances.
           {healthyGateways > 0 && ` All ${healthyGateways} gateway instance(s) are healthy.`}
+          {' '}To demo: <code className="bg-argus-bg px-1 rounded">POST http://localhost:8081/fault?mode=fail</code> then send requests.
         </div>
       </div>
 

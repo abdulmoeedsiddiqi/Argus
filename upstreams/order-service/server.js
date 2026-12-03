@@ -11,9 +11,33 @@ const orders = [
   { id: 5, item: 'Salad', quantity: 2, status: 'PENDING', total: 18.00 }
 ];
 
+let faultMode = 'ok';
+
 function handleRequest(req, res) {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('X-Served-By', SERVICE);
+
+  // POST /fault?mode=ok|fail — fault injection for circuit breaker demos
+  if (req.url.startsWith('/fault') && req.method === 'POST') {
+    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const mode = url.searchParams.get('mode') || 'ok';
+    if (['ok', 'fail'].includes(mode)) {
+      faultMode = mode;
+      res.writeHead(200);
+      res.end(JSON.stringify({ mode: faultMode, service: SERVICE }));
+    } else {
+      res.writeHead(400);
+      res.end(JSON.stringify({ error: 'mode must be ok or fail' }));
+    }
+    return;
+  }
+
+  // If fault mode is 'fail', return 500
+  if (faultMode === 'fail') {
+    res.writeHead(500);
+    res.end(JSON.stringify({ error: 'Simulated failure', service: SERVICE, faultMode }));
+    return;
+  }
 
   // GET /api/orders — list all orders
   if (req.url === '/api/orders' && req.method === 'GET') {
