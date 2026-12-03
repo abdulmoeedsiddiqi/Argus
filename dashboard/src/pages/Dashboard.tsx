@@ -115,13 +115,19 @@ export default function Dashboard() {
         <>
           {/* Metrics row */}
           <div className="grid grid-cols-6 gap-4">
-            <MetricCard label="Total requests" value={cluster.totalRequests.toLocaleString()} subtitle="since gateway started" />
+            <MetricCard label="Total requests" value={cluster.totalRequests.toLocaleString()} subtitle="since gateway start · resets on restart" />
             <MetricCard label="Success rate (2xx)" value={successRate === '—' ? '—' : `${successRate}%`} subtitle={`${cluster.successCount.toLocaleString()} requests`} />
             <MetricCard label="Rate limited (429)" value={rateLimitedPct === '—' ? '—' : `${rateLimitedPct}%`} subtitle={`${cluster.rateLimitedCount.toLocaleString()} requests`} />
             <MetricCard label="Upstream errors (5xx)" value={errorPct === '—' ? '—' : `${errorPct}%`} subtitle={`${cluster.errorCount.toLocaleString()} requests`} />
-            <MetricCard label="Avg latency" value={cluster.avgLatencyMs > 0 ? `${cluster.avgLatencyMs.toFixed(1)} ms` : '—'} subtitle="across all gateways" />
+            <MetricCard label="Latency avg / p95" value={cluster.avgLatencyMs > 0 ? `${cluster.avgLatencyMs.toFixed(0)} / ${cluster.p95LatencyMs.toFixed(0)} ms` : '—'} subtitle="across all gateways" />
             <MetricCard label="Auth failures (401)" value={cluster.authFailedCount.toLocaleString()} subtitle="invalid or missing keys" />
           </div>
+
+          {cluster.healthyCount > 0 && cluster.healthyCount < 3 && (
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-2 text-amber-300 text-xs">
+              Only {cluster.healthyCount}/3 gateway instances are reachable — the totals above exclude the unreachable instance(s).
+            </div>
+          )}
 
           {/* Traffic chart + Gateway instances */}
           <div className="grid grid-cols-3 gap-4">

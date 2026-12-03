@@ -31,7 +31,34 @@ export interface GatewayMetrics {
   instance: string
   healthy: boolean
   requests: { status: string; count: number; totalTime: number }[]
+  // Cumulative latency histogram buckets for proxied requests (uri="/**"), merged across statuses.
+  // le is the upper bound in seconds (Infinity for the +Inf bucket); count is cumulative.
+  latencyBuckets: { le: number; count: number }[]
   uptimeSeconds: number
+}
+
+/**
+ * Linear-interpolated quantile from merged cumulative histogram buckets (same method Prometheus
+ * histogram_quantile uses). Buckets must be sorted ascending by le and be cumulative.
+ */
+function quantileFromBuckets(buckets: { le: number; count: number }[], q: number): number {
+  if (buckets.length === 0) return 0
+  const total = buckets[buckets.length - 1].count
+  if (total <= 0) return 0
+  const target = q * total
+  let lowerLe = 0
+  let lowerCount = 0
+  for (const b of buckets) {
+    if (b.count >= target) {
+      if (!isFinite(b.le)) return lowerLe // falls in the +Inf bucket: best estimate is the top finite bound
+      const span = b.count - lowerCount
+      const frac = span > 0 ? (target - lowerCount) / span : 0
+      return lowerLe + (b.le - lowerLe) * frac
+    }
+    lowerLe = b.le
+    lowerCount = b.count
+  }
+  return lowerLe
 }
 
 export interface ClusterMetrics {
@@ -48,7 +75,7 @@ export interface ClusterMetrics {
 
 async function fetchGatewayMetrics(prefix: string, name: string): Promise<GatewayMetrics> {
   const res = await fetch(`${prefix}/actuator/prometheus`)
-  if (!res.ok) return { instance: name, healthy: false, requests: [], uptimeSeconds: 0 }
+  if (!res.ok) return { instance: name, healthy: false, requests: [], latencyBuckets: [], uptimeSeconds: 0 }
   const text = await res.text()
   const metrics = parsePrometheus(text)
 
@@ -63,9 +90,23 @@ async function fetchGatewayMetrics(prefix: string, name: string): Promise<Gatewa
     }
   }
 
+  // Merge latency histogram buckets across statuses, keyed by le (upper bound in seconds).
+  const bucketByLe = new Map<number, number>()
+  for (const m of metrics) {
+    if (m.name === 'http_server_requests_seconds_bucket' && m.labels.uri === '/**') {
+      const raw = m.labels.le
+      const le = raw === '+Inf' ? Infinity : parseFloat(raw)
+      if (isNaN(le)) continue
+      bucketByLe.set(le, (bucketByLe.get(le) || 0) + m.value)
+    }
+  }
+  const latencyBuckets = [...bucketByLe.entries()]
+    .map(([le, count]) => ({ le, count }))
+    .sort((a, b) => a.le - b.le)
+
   const uptime = metrics.find(m => m.name === 'process_uptime_seconds')?.value || 0
 
-  return { instance: name, healthy: true, requests, uptimeSeconds: uptime }
+  return { instance: name, healthy: true, requests, latencyBuckets, uptimeSeconds: uptime }
 }
 
 export async function fetchClusterMetrics(): Promise<ClusterMetrics> {
@@ -74,7 +115,7 @@ export async function fetchClusterMetrics(): Promise<ClusterMetrics> {
   )
 
   const gateways = results.map((r, i) =>
-    r.status === 'fulfilled' ? r.value : { instance: GATEWAY_NAMES[i], healthy: false, requests: [], uptimeSeconds: 0 }
+    r.status === 'fulfilled' ? r.value : { instance: GATEWAY_NAMES[i], healthy: false, requests: [], latencyBuckets: [], uptimeSeconds: 0 }
   )
 
   let totalRequests = 0
@@ -96,7 +137,18 @@ export async function fetchClusterMetrics(): Promise<ClusterMetrics> {
   }
 
   const avgLatencyMs = totalRequests > 0 ? (totalTime / totalRequests) * 1000 : 0
-  const p95LatencyMs = avgLatencyMs * 2.5
+
+  // Real cluster-wide p95: merge every gateway's cumulative latency buckets by le, then interpolate.
+  const mergedByLe = new Map<number, number>()
+  for (const gw of gateways) {
+    for (const b of gw.latencyBuckets) {
+      mergedByLe.set(b.le, (mergedByLe.get(b.le) || 0) + b.count)
+    }
+  }
+  const mergedBuckets = [...mergedByLe.entries()]
+    .map(([le, count]) => ({ le, count }))
+    .sort((a, b) => a.le - b.le)
+  const p95LatencyMs = quantileFromBuckets(mergedBuckets, 0.95) * 1000
 
   return {
     gateways,
