@@ -26,7 +26,8 @@ export default function RequestTester() {
       const headers: Record<string, string> = { 'Accept': 'application/json' }
       if (apiKey) headers['X-API-Key'] = apiKey
 
-      const res = await fetch(url, { method, headers })
+      const proxyUrl = url.replace(/^https?:\/\/localhost:8080/, '/gateway')
+      const res = await fetch(proxyUrl, { method, headers })
       const elapsed = performance.now() - start
       const body = await res.text()
       const responseHeaders: Record<string, string> = {}
