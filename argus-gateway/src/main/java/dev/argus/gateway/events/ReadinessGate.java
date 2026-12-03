@@ -6,7 +6,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Readiness gate (QR-09): closed while a gateway instance is still replaying the configuration
  * topic, open once it holds the current routes and keys. While it is closed the instance
  * answers 503 and reports "not ready", so it never serves with missing or outdated
- * configuration. Once open it stays open.
+ * configuration. It opens after the first replay; it is closed again only if the configuration
+ * consumer stops (D-08), so the instance stops serving rather than run on frozen configuration
+ * until the consumer has reconnected and replayed the topic once more.
  */
 public final class ReadinessGate {
 
@@ -28,6 +30,11 @@ public final class ReadinessGate {
 
     public void open() {
         open.set(true);
+    }
+
+    /** Closes the gate again (D-08): the instance reports "not ready" until the next replay. */
+    public void close() {
+        open.set(false);
     }
 
     public boolean isOpen() {
