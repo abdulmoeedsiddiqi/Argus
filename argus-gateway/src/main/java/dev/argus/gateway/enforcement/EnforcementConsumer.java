@@ -23,7 +23,15 @@ public class EnforcementConsumer {
         this.cache = cache;
     }
 
-    @KafkaListener(topics = Topics.ENFORCEMENT, groupId = "gateway-enforcement")
+    // The enforcement topic is compacted and keyed by API key: it holds the current block state
+    // for every key. Every gateway instance must therefore read the WHOLE topic, exactly like
+    // ConfigTopicConsumer does for configuration. A single shared consumer group would let Kafka
+    // hand the one partition to just ONE instance; the other two would never see a block. Giving
+    // each process its own group (fresh UUID per boot) makes every instance replay the complete
+    // topic from the beginning on startup and then tail it, so all three enforce consistently.
+    @KafkaListener(
+            topics = Topics.ENFORCEMENT,
+            groupId = "gateway-enforcement-#{T(java.util.UUID).randomUUID()}")
     public void onDecision(EnforcementDecision decision) {
         log.info("Enforcement decision for key {}: {}", decision.apiKeyId(), decision.action());
         cache.apply(decision);

@@ -5,6 +5,18 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Consumer settings for the enforcement topic (EnforcementConsumer). The gateway only consumes
+  # EnforcementDecision records, which are JSON with a type header written by the producers'
+  # JsonSerializer. Without these the @KafkaListener cannot deserialise a decision, and
+  # earliest is required so a fresh per-instance group replays the whole compacted topic on boot.
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: dev.argus.contracts
 
 # Routes and backend copies. Empty by default: every request then gets 404 ROUTE_NOT_FOUND.
 # The "demo" profile (application-demo.yml) defines the Users, Orders and Products demo setup.
