@@ -65,8 +65,12 @@ public final class ApiKeyCache implements ApiKeyStore, ConfigurationListener {
                     : toRecord(reader.payload(change, ApiKeyConfig.class));
             byHash.updateAndGet(current -> withChange(current, change.entityId(), updated));
         } catch (RuntimeException invalid) {
-            // A bad record must not stop the gateway: keep the known keys and say so.
-            LOG.warn("ignored configuration change {}: {}", change.key(), invalid.getMessage());
+            // D-01: fail closed. The payload is unreadable, so we cannot tell whether this change
+            // revoked the key. The change still names it (entityId), so the only safe action is to
+            // stop honouring that key on this instance until a readable change restores it.
+            LOG.warn("unreadable API-key change {}: removing key {} (fail closed): {}",
+                    change.key(), change.entityId(), invalid.getMessage());
+            byHash.updateAndGet(current -> withChange(current, change.entityId(), null));
         }
     }
 

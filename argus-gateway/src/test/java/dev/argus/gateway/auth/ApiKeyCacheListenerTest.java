@@ -60,6 +60,18 @@ class ApiKeyCacheListenerTest {
     }
 
     @Test
+    @DisplayName("BB-30 / QR-12 / D-01: an unreadable change for a known key removes it (fail closed)")
+    void unreadableChangeForaKnownKeyRemovesIt() {
+        cache.onChange(ConfigMessages.apiKey("key-1", "hash-1", false));
+
+        // The payload cannot be read, but the change names key-1. If that change was a revocation
+        // we cannot tell, so the only safe action is to stop honouring the key on this instance.
+        cache.onChange(new ConfigChange(EntityType.API_KEY, "key-1", 1, "{not json", Instant.now()));
+
+        assertThat(cache.findByHash("hash-1")).isEmpty();
+    }
+
+    @Test
     @DisplayName("changes for other entity types are ignored")
     void otherEntityTypesAreIgnored() {
         cache.onChange(ConfigMessages.apiKey("key-1", "hash-1", false));
