@@ -39,7 +39,8 @@ export interface Consumer {
 export interface Plan {
   id: string
   name: string
-  requestsPerMinute: number
+  rateCapacity: number
+  ratePeriodMs: number
   monthlyQuota: number
 }
 

@@ -10,17 +10,17 @@ export default function Plans() {
   const { data: plans, loading, refetch } = useApi<Plan[]>('/plans')
   const [showModal, setShowModal] = useState(false)
   const [editPlan, setEditPlan] = useState<Plan | undefined>()
-  const [form, setForm] = useState({ id: '', name: '', requestsPerMinute: 10, monthlyQuota: 5000 })
+  const [form, setForm] = useState({ id: '', name: '', rateCapacity: 10, ratePeriodMs: 60000, monthlyQuota: 5000 })
 
   function openCreate() {
     setEditPlan(undefined)
-    setForm({ id: '', name: '', requestsPerMinute: 10, monthlyQuota: 5000 })
+    setForm({ id: '', name: '', rateCapacity: 10, ratePeriodMs: 60000, monthlyQuota: 5000 })
     setShowModal(true)
   }
 
   function openEdit(plan: Plan) {
     setEditPlan(plan)
-    setForm({ id: plan.id, name: plan.name, requestsPerMinute: plan.requestsPerMinute, monthlyQuota: plan.monthlyQuota })
+    setForm({ id: plan.id, name: plan.name, rateCapacity: plan.rateCapacity, ratePeriodMs: plan.ratePeriodMs, monthlyQuota: plan.monthlyQuota })
     setShowModal(true)
   }
 
@@ -57,14 +57,17 @@ export default function Plans() {
         columns={[
           { key: 'id', header: 'ID', render: p => <span className="font-mono font-medium">{p.id}</span> },
           { key: 'name', header: 'Name', render: p => <span className="font-medium">{p.name}</span> },
-          { key: 'rpm', header: 'Requests / minute', render: p => (
-            <div className="flex items-center gap-2">
-              <div className="w-24 h-1.5 bg-argus-bg rounded-full overflow-hidden">
-                <div className="h-full bg-argus-accent rounded-full" style={{ width: `${Math.min(p.requestsPerMinute / 200 * 100, 100)}%` }} />
+          { key: 'rpm', header: 'Requests / minute', render: p => {
+            const rpm = Math.round(p.rateCapacity / (p.ratePeriodMs / 60000))
+            return (
+              <div className="flex items-center gap-2">
+                <div className="w-24 h-1.5 bg-argus-bg rounded-full overflow-hidden">
+                  <div className="h-full bg-argus-accent rounded-full" style={{ width: `${Math.min(rpm / 1000 * 100, 100)}%` }} />
+                </div>
+                <span>{rpm}</span>
               </div>
-              <span>{p.requestsPerMinute}</span>
-            </div>
-          )},
+            )
+          }},
           { key: 'quota', header: 'Monthly quota', render: p => p.monthlyQuota.toLocaleString() },
           {
             key: 'actions', header: '', render: p => (
@@ -93,8 +96,8 @@ export default function Plans() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-argus-muted mb-1">Requests / minute</label>
-              <input type="number" value={form.requestsPerMinute} onChange={e => setForm({ ...form, requestsPerMinute: Number(e.target.value) })}
+              <label className="block text-xs text-argus-muted mb-1">Rate capacity</label>
+              <input type="number" value={form.rateCapacity} onChange={e => setForm({ ...form, rateCapacity: Number(e.target.value) })}
                 className="w-full bg-argus-bg border border-argus-border rounded px-3 py-2 text-sm text-argus-text focus:outline-none focus:border-argus-accent" />
             </div>
             <div>
