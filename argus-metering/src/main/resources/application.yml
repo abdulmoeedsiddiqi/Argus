@@ -10,6 +10,16 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:argus}
   flyway:
     enabled: true
+    # Metering owns only the usage_ledger table but shares the Postgres database with argus-admin.
+    # Each service must track its migrations in its own history table, otherwise their independent
+    # V1 migrations collide ("checksum mismatch for version 1") on the shared default table.
+    table: flyway_schema_history_metering
+    # The public schema is already populated by argus-admin, so Flyway must baseline rather than
+    # refuse on a non-empty schema. With its own history table above, metering only ever applies
+    # and tracks its own migrations.
+    baseline-on-migrate: true
+    # Baseline at 0 (not the default 1), so the V1 migration that creates usage_ledger still runs.
+    baseline-version: 0
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
