@@ -26,17 +26,33 @@ table th,
   font-variant-numeric: tabular-nums;
 }
 
+/* Focus ring for keyboard navigation */
+*:focus-visible {
+  outline: 2px solid #4f8cff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Smooth scrolling */
+html { scroll-behavior: smooth; }
+
 /* Scrollbar matches the dark palette */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: #273349;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover { background: #4f8cff; }
+
+/* Selection */
+::selection {
+  background: rgba(79, 140, 255, 0.3);
+  color: #eef2f8;
+}
 
 /* Shared card helper used by the Dashboard tiles. */
 .argus-card {
@@ -46,11 +62,12 @@ table th,
   border: 1px solid #273349;
   border-radius: 12px;
   box-shadow: 0 1px 0 0 rgba(255,255,255,0.03) inset, 0 8px 24px -12px rgba(0,0,0,0.5);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 }
 .argus-card:hover {
   border-color: #334661;
-  box-shadow: 0 1px 0 0 rgba(255,255,255,0.05) inset, 0 12px 32px -12px rgba(0,0,0,0.6);
+  box-shadow: 0 1px 0 0 rgba(255,255,255,0.05) inset, 0 16px 40px -12px rgba(0,0,0,0.6);
+  transform: translateY(-1px);
 }
 
 /* Thin accent bar along the top of a card (coloured per metric). */
@@ -63,3 +80,27 @@ table th,
   background: var(--accent, #4f8cff);
   opacity: 0.9;
 }
+
+/* Skeleton loading shimmer */
+.skeleton {
+  background: linear-gradient(90deg, #182238 25%, #1f2a44 50%, #182238 75%);
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+  border-radius: 6px;
+}
+
+/* Page transition wrapper */
+.page-enter {
+  animation: fade-in-up 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Staggered children animation */
+.stagger-in > * {
+  animation: fade-in 300ms ease-out both;
+}
+.stagger-in > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-in > *:nth-child(2) { animation-delay: 50ms; }
+.stagger-in > *:nth-child(3) { animation-delay: 100ms; }
+.stagger-in > *:nth-child(4) { animation-delay: 150ms; }
+.stagger-in > *:nth-child(5) { animation-delay: 200ms; }
+.stagger-in > *:nth-child(6) { animation-delay: 250ms; }

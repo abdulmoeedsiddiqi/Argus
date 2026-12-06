@@ -33,11 +33,11 @@ export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
     : 'px-2.5 py-1 text-xs gap-2'
   return (
     <span
-      className={`inline-flex items-center rounded-full font-medium ${sizing}`}
+      className={`inline-flex items-center rounded-full font-medium transition-colors duration-150 ${sizing}`}
       style={{ backgroundColor: p.bg, color: p.fg }}
     >
       <span
-        className="w-1.5 h-1.5 rounded-full"
+        className="w-1.5 h-1.5 rounded-full shrink-0"
         style={{ backgroundColor: p.dot }}
       />
       {status}

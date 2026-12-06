@@ -96,30 +96,33 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       <div className="flex items-start justify-between gap-6">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-[28px] leading-tight font-semibold tracking-tight">
               Cluster overview
             </h1>
-            <span className="inline-flex items-center gap-1.5 bg-argus-success-soft text-[#6ee7b7] text-[11px] font-medium px-2 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-argus-success" />
+            <span className="inline-flex items-center gap-1.5 bg-argus-success-soft text-[#6ee7b7] text-[11px] font-medium px-2.5 py-1 rounded-full">
+              <span className="relative flex w-1.5 h-1.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-argus-success opacity-60 animate-pulse-dot" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-argus-success" />
+              </span>
               Live
             </span>
           </div>
-          <p className="text-sm text-argus-text-secondary mt-1.5 max-w-2xl">
+          <p className="text-sm text-argus-text-secondary mt-1.5 max-w-2xl leading-relaxed">
             Three gateway instances behind Nginx, sharing Redis counters and a Kafka event log.
           </p>
           {lastRefresh && (
-            <p className="text-[11px] text-argus-muted mt-1 num">
+            <p className="text-[11px] text-argus-muted mt-1.5 num">
               Auto-refresh every 5s · last {lastRefresh.toLocaleTimeString()}
             </p>
           )}
         </div>
         <button
           onClick={refresh}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-argus-card border border-argus-border hover:border-argus-accent hover:text-argus-accent text-sm rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-argus-card border border-argus-border hover:border-argus-accent hover:text-argus-accent text-sm rounded-lg transition-all duration-150 hover:shadow-lg hover:shadow-argus-accent/5"
         >
           <RefreshCw size={14} /> Refresh
         </button>
@@ -132,7 +135,7 @@ export default function Dashboard() {
       ) : (
         <>
           {/* Metrics row */}
-          <div className="grid grid-cols-6 gap-4">
+          <div className="grid grid-cols-6 gap-4 stagger-in">
             <MetricCard
               label="Total requests"
               value={cluster.totalRequests.toLocaleString()}

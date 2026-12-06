@@ -35,7 +35,7 @@ export default function Sidebar() {
       }}
     >
       {/* Brand */}
-      <div className="px-4 py-4 flex items-center gap-3 border-b border-argus-border">
+      <div className="px-4 py-5 flex items-center gap-3 border-b border-argus-border">
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-accent-glow"
           style={{ background: 'linear-gradient(135deg, #4f8cff 0%, #7c5cff 100%)' }}
@@ -49,9 +49,9 @@ export default function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3">
+      <nav className="flex-1 overflow-y-auto py-4 space-y-1">
         {navItems.map(section => (
-          <div key={section.label} className="mb-3">
+          <div key={section.label} className="mb-2">
             <div className="px-4 py-1.5 text-[10px] font-semibold text-argus-muted tracking-[0.12em]">
               {section.label}
             </div>
@@ -61,24 +61,23 @@ export default function Sidebar() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `group relative flex items-center gap-2.5 pl-5 pr-3 py-2 mx-2 rounded-lg text-sm transition-all ${
+                  `group relative flex items-center gap-2.5 pl-5 pr-3 py-[9px] mx-2 rounded-lg text-[13px] transition-all duration-150 ${
                     isActive
-                      ? 'bg-argus-accent-soft text-white font-medium'
-                      : 'text-argus-text-secondary hover:bg-argus-card hover:text-argus-text'
+                      ? 'bg-argus-accent-soft text-white font-medium shadow-sm shadow-argus-accent/10'
+                      : 'text-argus-text-secondary hover:bg-argus-card/60 hover:text-argus-text'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    {/* Left indicator bar — visible only when active */}
                     <span
-                      className={`absolute left-1 top-1.5 bottom-1.5 w-[3px] rounded-full transition-all ${
-                        isActive ? 'bg-argus-accent opacity-100' : 'opacity-0'
+                      className={`absolute left-1 top-2 bottom-2 w-[3px] rounded-full transition-all duration-200 ${
+                        isActive ? 'bg-argus-accent opacity-100' : 'opacity-0 group-hover:opacity-30 group-hover:bg-argus-accent'
                       }`}
                     />
                     <item.icon
                       size={16}
-                      className={isActive ? 'text-argus-accent' : 'text-argus-muted group-hover:text-argus-text'}
+                      className={`transition-colors duration-150 ${isActive ? 'text-argus-accent' : 'text-argus-muted group-hover:text-argus-text-secondary'}`}
                     />
                     {item.text}
                   </>
@@ -89,8 +88,8 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* Footer status */}
-      <div className="p-3 border-t border-argus-border">
+      {/* Footer */}
+      <div className="p-3 border-t border-argus-border space-y-2">
         <div className="flex items-center gap-2 px-2 py-1.5 text-xs text-argus-text-secondary">
           <span className="relative flex w-2 h-2">
             <span className="absolute inline-flex h-full w-full rounded-full bg-argus-success opacity-60 animate-pulse-dot" />
@@ -100,6 +99,9 @@ export default function Sidebar() {
           <span className="ml-auto bg-argus-card border border-argus-border px-1.5 py-0.5 rounded text-[10px] num">
             3 / 3
           </span>
+        </div>
+        <div className="px-2 text-[10px] text-argus-muted/60">
+          v0.1.0 · SE423/SE431
         </div>
       </div>
     </aside>

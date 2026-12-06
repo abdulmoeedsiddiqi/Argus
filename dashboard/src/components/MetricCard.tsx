@@ -8,9 +8,7 @@ interface MetricCardProps {
   value: string | number
   subtitle?: string
   trend?: { value: string; positive: boolean }
-  /** One-colour hint for the top bar + icon tile. Defaults to blue. */
   accent?: MetricAccent
-  /** Optional icon shown in a soft-coloured tile next to the value. */
   icon?: LucideIcon
 }
 
@@ -30,7 +28,7 @@ export default function MetricCard({
 
   return (
     <div
-      className="argus-card argus-card--accented p-4 animate-fade-in min-h-[112px]"
+      className="argus-card argus-card--accented p-4 min-h-[112px] group"
       style={{ ['--accent' as any]: a.bar } as CSSProperties}
     >
       <div className="flex items-start justify-between gap-2">
@@ -39,21 +37,21 @@ export default function MetricCard({
         </div>
         {Icon && (
           <div
-            className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110"
             style={{ background: a.chip, color: a.chipText }}
           >
-            <Icon size={14} strokeWidth={2.5} />
+            <Icon size={15} strokeWidth={2.5} />
           </div>
         )}
       </div>
 
-      <div className="mt-1.5 flex items-baseline gap-1.5">
-        <div className="text-[26px] leading-none font-semibold text-argus-text num">
+      <div className="mt-2 flex items-baseline gap-1.5">
+        <div className="text-[28px] leading-none font-semibold text-argus-text num tracking-tight">
           {value}
         </div>
         {trend && (
           <span
-            className="text-[11px] num"
+            className="text-[11px] font-medium num"
             style={{ color: trend.positive ? '#34d399' : '#f87171' }}
           >
             {trend.positive ? '▲' : '▼'} {trend.value}
@@ -62,7 +60,7 @@ export default function MetricCard({
       </div>
 
       {subtitle && (
-        <div className="text-[11px] text-argus-text-secondary mt-1.5 leading-snug">
+        <div className="text-[11px] text-argus-text-secondary mt-2 leading-snug">
           {subtitle}
         </div>
       )}

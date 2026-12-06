@@ -52,17 +52,32 @@ export default {
       },
       keyframes: {
         'fade-in': {
-          from: { opacity: '0', transform: 'translateY(4px)' },
+          from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'fade-in-up': {
+          from: { opacity: '0', transform: 'translateY(12px) scale(0.98)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        'slide-in': {
+          from: { opacity: '0', transform: 'translateX(-8px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
         },
         'pulse-dot': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.4' },
         },
+        'shimmer': {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
       },
       animation: {
-        'fade-in': 'fade-in 180ms ease-out',
+        'fade-in': 'fade-in 300ms ease-out',
+        'fade-in-up': 'fade-in-up 350ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-in': 'slide-in 250ms ease-out',
         'pulse-dot': 'pulse-dot 1.8s ease-in-out infinite',
+        'shimmer': 'shimmer 2s linear infinite',
       },
     },
   },
