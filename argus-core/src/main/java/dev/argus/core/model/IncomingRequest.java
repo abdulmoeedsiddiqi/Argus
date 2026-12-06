@@ -1,6 +1,7 @@
 package dev.argus.core.model;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,6 +32,45 @@ public record IncomingRequest(
     @Override
     public byte[] body() {
         return body.clone();
+    }
+
+    /**
+     * S-03: a record's auto-generated {@code equals} / {@code hashCode} / {@code toString} use
+     * reference semantics on array fields, so two identical requests would be reported as
+     * different. The body is compared and hashed by content, and shown as its length, not as
+     * the array's identity hash — printing a request to the log never leaks the bytes.
+     */
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof IncomingRequest that)) {
+            return false;
+        }
+        return requestId.equals(that.requestId)
+                && method == that.method
+                && path.equals(that.path)
+                && headers.equals(that.headers)
+                && Arrays.equals(body, that.body)
+                && Objects.equals(clientIp, that.clientIp)
+                && receivedAt.equals(that.receivedAt);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(requestId, method, path, headers, Arrays.hashCode(body), clientIp, receivedAt);
+    }
+
+    @Override
+    public String toString() {
+        return "IncomingRequest[requestId=" + requestId
+                + ", method=" + method
+                + ", path=" + path
+                + ", headers=" + headers
+                + ", bodyBytes=" + body.length
+                + ", clientIp=" + clientIp
+                + ", receivedAt=" + receivedAt + "]";
     }
 
     /**
