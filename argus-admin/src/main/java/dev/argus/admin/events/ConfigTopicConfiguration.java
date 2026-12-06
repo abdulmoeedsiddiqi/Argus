@@ -11,7 +11,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 
 /** Kafka wiring of the Admin API: the configuration topic and the publisher adapter. */
 @Configuration
-@ConditionalOnProperty(name = "spring.kafka.bootstrap-servers")
+@ConditionalOnProperty(name = "argus.standalone", havingValue = "false", matchIfMissing = true)
 public class ConfigTopicConfiguration {
 
     /**
