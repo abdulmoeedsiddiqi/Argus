@@ -38,6 +38,7 @@ class ReadinessGateIntegrationTest {
         registry.add("argus.config.source", () -> "kafka");
         registry.add("argus.config.topic", () -> TOPIC);
         registry.add("argus.config.bootstrap-servers", KafkaTestSupport::bootstrapServers);
+        registry.add("spring.kafka.bootstrap-servers", KafkaTestSupport::bootstrapServers);
         registry.add("argus.health-check.enabled", () -> "false");
     }
 
