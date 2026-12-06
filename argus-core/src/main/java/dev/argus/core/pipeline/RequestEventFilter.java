@@ -25,7 +25,7 @@ import java.util.UUID;
  */
 public final class RequestEventFilter implements GatewayFilter {
 
-    public static final int ORDER = 0;
+    public static final int FILTER_ORDER = 0;
 
     private final EventPublisher publisher;
     private final TimeSource timeSource;
@@ -114,6 +114,6 @@ public final class RequestEventFilter implements GatewayFilter {
 
     @Override
     public int order() {
-        return ORDER;
+        return FILTER_ORDER;
     }
 }

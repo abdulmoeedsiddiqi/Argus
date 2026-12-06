@@ -24,7 +24,7 @@ import java.util.Objects;
 public final class AuthenticationFilter implements GatewayFilter {
 
     /** Runs first: nothing else should happen for a caller we cannot identify. */
-    public static final int ORDER = 100;
+    public static final int FILTER_ORDER = 100;
 
     private final List<Authenticator> authenticators;
 
@@ -52,6 +52,6 @@ public final class AuthenticationFilter implements GatewayFilter {
 
     @Override
     public int order() {
-        return ORDER;
+        return FILTER_ORDER;
     }
 }

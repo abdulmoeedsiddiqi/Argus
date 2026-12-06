@@ -11,7 +11,7 @@ import java.util.Objects;
  */
 public final class EnforcementFilter implements GatewayFilter {
 
-    public static final int ORDER = 200;
+    public static final int FILTER_ORDER = 200;
 
     private final EnforcementView enforcementView;
 
@@ -36,6 +36,6 @@ public final class EnforcementFilter implements GatewayFilter {
 
     @Override
     public int order() {
-        return ORDER;
+        return FILTER_ORDER;
     }
 }

@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class RoutingFilter implements GatewayFilter {
 
     /** Runs after rate limiting (300) and before proxying (500). */
-    public static final int ORDER = 400;
+    public static final int FILTER_ORDER = 400;
 
     private final RouteRegistry routes;
     private final UpstreamRegistry upstreams;
@@ -86,7 +86,7 @@ public final class RoutingFilter implements GatewayFilter {
 
     @Override
     public int order() {
-        return ORDER;
+        return FILTER_ORDER;
     }
 
     /** Returns the route's strategy, creating a new one if the route is new or changed policy. */

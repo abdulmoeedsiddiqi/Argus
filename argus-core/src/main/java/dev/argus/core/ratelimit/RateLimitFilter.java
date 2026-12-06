@@ -24,7 +24,7 @@ import java.util.Optional;
  */
 public final class RateLimitFilter implements GatewayFilter {
 
-    public static final int ORDER = 300;
+    public static final int FILTER_ORDER = 300;
 
     static final String LIMIT_HEADER = "X-RateLimit-Limit";
     static final String REMAINING_HEADER = "X-RateLimit-Remaining";
@@ -110,6 +110,6 @@ public final class RateLimitFilter implements GatewayFilter {
 
     @Override
     public int order() {
-        return ORDER;
+        return FILTER_ORDER;
     }
 }

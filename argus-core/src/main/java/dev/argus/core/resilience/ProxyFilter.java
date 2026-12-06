@@ -20,7 +20,7 @@ import java.util.Objects;
  */
 public final class ProxyFilter implements GatewayFilter {
 
-    public static final int ORDER = 500;
+    public static final int FILTER_ORDER = 500;
 
     private final UpstreamClient client;
     private final CircuitBreakerRegistry breakerRegistry;
@@ -64,6 +64,6 @@ public final class ProxyFilter implements GatewayFilter {
 
     @Override
     public int order() {
-        return ORDER;
+        return FILTER_ORDER;
     }
 }
