@@ -4,6 +4,7 @@ import dev.argus.contracts.EnforcementDecision;
 import dev.argus.contracts.Topics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
  * this consumer applies them to the gateway's in-memory view.
  */
 @Component
+@ConditionalOnProperty(name = "argus.config.source", havingValue = "kafka")
 public class EnforcementConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(EnforcementConsumer.class);
