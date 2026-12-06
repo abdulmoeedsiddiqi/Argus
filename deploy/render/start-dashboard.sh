@@ -1,8 +1,22 @@
 #!/bin/sh
-# Replace placeholders with environment variables (avoids envsubst clobbering nginx $ vars)
+# Render's fromService hostport gives "host:port" without a scheme.
+# Nginx proxy_pass needs http:// prefix.
+ADMIN="${ADMIN_URL}"
+GATEWAY="${GATEWAY_URL}"
+
+# Add http:// if no scheme present
+case "$ADMIN" in
+  http://*|https://*) ;;
+  *) ADMIN="http://${ADMIN}" ;;
+esac
+case "$GATEWAY" in
+  http://*|https://*) ;;
+  *) GATEWAY="http://${GATEWAY}" ;;
+esac
+
 sed -e "s|RENDER_PORT|${PORT:-10000}|g" \
-    -e "s|RENDER_ADMIN_URL|${ADMIN_URL}|g" \
-    -e "s|RENDER_GATEWAY_URL|${GATEWAY_URL}|g" \
+    -e "s|RENDER_ADMIN_URL|${ADMIN}|g" \
+    -e "s|RENDER_GATEWAY_URL|${GATEWAY}|g" \
     /etc/nginx/nginx-dashboard.conf.template > /etc/nginx/conf.d/default.conf
 
 exec nginx -g 'daemon off;'
