@@ -9,7 +9,7 @@ server {
     set $gateway_upstream "RENDER_GATEWAY_URL";
 
     location /admin/ {
-        proxy_pass $admin_upstream/admin/;
+        proxy_pass $admin_upstream;
         proxy_set_header Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_ssl_server_name on;
@@ -18,7 +18,8 @@ server {
     }
 
     location /gateway/ {
-        proxy_pass $gateway_upstream/;
+        rewrite ^/gateway/(.*)$ /$1 break;
+        proxy_pass $gateway_upstream;
         proxy_set_header Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_ssl_server_name on;
