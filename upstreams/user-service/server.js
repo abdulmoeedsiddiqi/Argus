@@ -1,6 +1,6 @@
 const http = require('http');
 
-const PORT = 8081;
+const PORT = parseInt(process.env.PORT || '8081', 10);
 const SERVICE = process.env.SERVICE_NAME || 'user-service';
 
 const users = [
