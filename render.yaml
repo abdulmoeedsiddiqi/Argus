@@ -108,12 +108,6 @@ services:
       - key: PORT
         value: "10000"
       - key: ADMIN_URL
-        fromService:
-          name: argus-admin
-          type: web
-          property: host
+        sync: false
       - key: GATEWAY_URL
-        fromService:
-          name: argus-gateway
-          type: web
-          property: host
+        sync: false
