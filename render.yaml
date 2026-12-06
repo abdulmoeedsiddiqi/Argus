@@ -111,9 +111,9 @@ services:
         fromService:
           name: argus-admin
           type: web
-          property: hostport
+          property: host
       - key: GATEWAY_URL
         fromService:
           name: argus-gateway
           type: web
-          property: hostport
+          property: host

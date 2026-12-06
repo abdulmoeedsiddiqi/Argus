@@ -4,14 +4,14 @@
 ADMIN="${ADMIN_URL}"
 GATEWAY="${GATEWAY_URL}"
 
-# Add http:// if no scheme present
+# Add https:// if no scheme present (Render public URLs use HTTPS)
 case "$ADMIN" in
   http://*|https://*) ;;
-  *) ADMIN="http://${ADMIN}" ;;
+  *) ADMIN="https://${ADMIN}" ;;
 esac
 case "$GATEWAY" in
   http://*|https://*) ;;
-  *) GATEWAY="http://${GATEWAY}" ;;
+  *) GATEWAY="https://${GATEWAY}" ;;
 esac
 
 sed -e "s|RENDER_PORT|${PORT:-10000}|g" \
