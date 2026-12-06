@@ -1,14 +1,13 @@
 # Render Blueprint — Argus API Gateway
 #
 # Deploy:
-#   1. Create a free Upstash Kafka cluster at https://upstash.com
-#   2. Go to https://dashboard.render.com → New → Blueprint Instance
-#   3. Connect this repo
-#   4. After deploy, set these env vars on argus-admin AND argus-gateway:
-#      KAFKA_BOOTSTRAP_SERVERS  → your Upstash endpoint (e.g. tops-shad-1234-us1-kafka.upstash.io:9092)
-#      KAFKA_SASL_JAAS          → org.apache.kafka.common.security.scram.ScramLoginModule required username="YOUR_USER" password="YOUR_PASS";
-#   5. Seed the demo config:
+#   1. Go to https://dashboard.render.com → New → Blueprint Instance
+#   2. Connect this repo
+#   3. After deploy, seed the demo config:
 #      ADMIN_URL=https://argus-admin.onrender.com bash scripts/seed.sh
+#
+# Note: Gateway runs in static config mode (no Kafka needed).
+# Routes are loaded from the seed config YAML at startup.
 
 databases:
   - name: argus-db
@@ -32,20 +31,6 @@ services:
         fromDatabase:
           name: argus-db
           property: connectionString
-      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
-        sync: false
-      - key: SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL
-        value: SASL_SSL
-      - key: SPRING_KAFKA_PROPERTIES_SASL_MECHANISM
-        value: SCRAM-SHA-256
-      - key: SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG
-        sync: false
-      - key: SPRING_KAFKA_PRODUCER_PROPERTIES_SECURITY_PROTOCOL
-        value: SASL_SSL
-      - key: SPRING_KAFKA_PRODUCER_PROPERTIES_SASL_MECHANISM
-        value: SCRAM-SHA-256
-      - key: SPRING_KAFKA_PRODUCER_PROPERTIES_SASL_JAAS_CONFIG
-        sync: false
       - key: ARGUS_ADMIN_USERNAME
         value: admin
       - key: ARGUS_ADMIN_PASSWORD
@@ -55,7 +40,7 @@ services:
       - key: JAVA_TOOL_OPTIONS
         value: "-Xmx256m"
 
-  # ── Gateway (single instance) ──────────────────────────────
+  # ── Gateway (single instance, static config) ───────────────
   - type: web
     name: argus-gateway
     runtime: docker
@@ -69,21 +54,7 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: demo
       - key: ARGUS_CONFIG_SOURCE
-        value: kafka
-      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
-        sync: false
-      - key: SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL
-        value: SASL_SSL
-      - key: SPRING_KAFKA_PROPERTIES_SASL_MECHANISM
-        value: SCRAM-SHA-256
-      - key: SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG
-        sync: false
-      - key: SPRING_KAFKA_CONSUMER_PROPERTIES_SECURITY_PROTOCOL
-        value: SASL_SSL
-      - key: SPRING_KAFKA_CONSUMER_PROPERTIES_SASL_MECHANISM
-        value: SCRAM-SHA-256
-      - key: SPRING_KAFKA_CONSUMER_PROPERTIES_SASL_JAAS_CONFIG
-        sync: false
+        value: static
       - key: ARGUS_AUTH_JWT_SECRET
         value: demo-only-jwt-secret-not-for-real-use-0123456789
       - key: ARGUS_INSTANCE_ID
