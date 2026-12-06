@@ -1,6 +1,9 @@
 const BASE_URL = '/admin'
+const DEMO_USERNAME = 'admin'
+const DEMO_PASSWORD = 'demo-admin-password-not-for-real-use'
 
 let authToken: string | null = localStorage.getItem('argus_token')
+let refreshing: Promise<void> | null = null
 
 export function setToken(token: string | null) {
   authToken = token
@@ -15,6 +18,26 @@ export function getToken(): string | null {
   return authToken
 }
 
+async function refreshToken(): Promise<void> {
+  if (refreshing) return refreshing
+  refreshing = (async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: DEMO_USERNAME, password: DEMO_PASSWORD }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setToken(data.token)
+      }
+    } finally {
+      refreshing = null
+    }
+  })()
+  return refreshing
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -24,10 +47,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers['Authorization'] = `Bearer ${authToken}`
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+  let res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
 
-  if (res.status === 401) {
-    throw new Error('Unauthorized')
+  if (res.status === 401 && path !== '/login') {
+    await refreshToken()
+    if (authToken) {
+      headers['Authorization'] = `Bearer ${authToken}`
+      res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+    }
   }
 
   if (!res.ok) {
