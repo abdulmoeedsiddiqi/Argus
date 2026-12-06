@@ -16,7 +16,9 @@ public record UpstreamDto(
         @NotBlank @Pattern(regexp = Ids.PATTERN, message = Ids.MESSAGE) String id,
         @NotBlank @Size(max = 64) String serviceId,
         @NotBlank @Size(max = 255)
-        @Pattern(regexp = "^https?://[^\\s/?#]+\\S*$", message = "must be an http or https URL with a host")
+        // S-02: possessive quantifiers (`++`, `*+`) stop any backtracking between the host
+        // segment and the trailing path, so adversarial input cannot drive super-linear runtime.
+        @Pattern(regexp = "^https?://[^\\s/?#]++\\S*+$", message = "must be an http or https URL with a host")
         String baseUri,
         @Min(1) Integer weight,
         @Size(max = 32) String version) {
