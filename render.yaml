@@ -60,10 +60,8 @@ services:
     name: argus-gateway
     runtime: docker
     plan: free
-    dockerfilePath: deploy/Dockerfile
+    dockerfilePath: deploy/render/Dockerfile.gateway
     dockerContext: .
-    buildArgs:
-      MODULE: argus-gateway
     healthCheckPath: /actuator/health/readiness
     envVars:
       - key: PORT
