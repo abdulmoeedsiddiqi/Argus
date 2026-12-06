@@ -58,6 +58,18 @@ class ApiKeyAuthenticatorTest {
     }
 
     @Test
+    @DisplayName("WB-01: a request without X-API-Key is refused and the store is not asked")
+    void noHeaderIsRefused() {
+        // Basis path P1 of ApiKeyAuthenticator.authenticate (SE431 M2 Report, §6.3):
+        // nodes 1 → 2 (no header) → 9 (empty). In production supports() filters this out, but
+        // authenticate is a public method and must still refuse a header-less request on its
+        // own — and must not query the key store (QR-11: no key material is ever constructed
+        // from nothing). This closes the last uncovered basis path of the method's CFG.
+        assertThat(authenticator.authenticate(request(Map.of()))).isEmpty();
+        assertThat(lookups).isEmpty();
+    }
+
+    @Test
     @DisplayName("TC-06.2: an unknown key is refused")
     void unknownKeyIsRefused() {
         store(VALID_KEY, false, null);
