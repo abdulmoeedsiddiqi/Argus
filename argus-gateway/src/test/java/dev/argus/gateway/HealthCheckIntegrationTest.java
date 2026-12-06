@@ -53,6 +53,7 @@ class HealthCheckIntegrationTest {
         registry.add("argus.health-check.enabled", () -> "false");
         registry.add("argus.health-check.failure-threshold", () -> "3");
         registry.add("argus.health-check.timeout", () -> "1s");
+        registry.add("argus.circuit-breaker.failure-threshold", () -> "999");
         TestCredentials.register(registry);
     }
 

@@ -21,7 +21,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record StaticRoutingProperties(
         List<UpstreamEntry> upstreams,
         List<RouteEntry> routes,
-        @DefaultValue HealthCheck healthCheck) {
+        @DefaultValue HealthCheck healthCheck,
+        @DefaultValue CircuitBreaker circuitBreaker) {
 
     public StaticRoutingProperties {
         upstreams = upstreams == null ? List.of() : List.copyOf(upstreams);
@@ -80,4 +81,10 @@ public record StaticRoutingProperties(
             @DefaultValue("5s") Duration interval,
             @DefaultValue("2s") Duration timeout,
             @DefaultValue("3") int failureThreshold) { }
+
+    /** Circuit breaker policy for upstream calls (M4). */
+    public record CircuitBreaker(
+            @DefaultValue("5") int failureThreshold,
+            @DefaultValue("30s") Duration openDuration,
+            @DefaultValue("2") int halfOpenSuccesses) { }
 }

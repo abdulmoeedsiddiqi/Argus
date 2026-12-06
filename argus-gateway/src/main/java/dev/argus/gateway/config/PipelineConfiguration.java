@@ -165,8 +165,11 @@ public class PipelineConfiguration {
     }
 
     @Bean
-    CircuitBreakerRegistry circuitBreakerRegistry(TimeSource timeSource) {
-        CircuitBreakerPolicy policy = new CircuitBreakerPolicy(5, Duration.ofSeconds(30), 2);
+    CircuitBreakerRegistry circuitBreakerRegistry(
+            TimeSource timeSource, StaticRoutingProperties properties) {
+        StaticRoutingProperties.CircuitBreaker cb = properties.circuitBreaker();
+        CircuitBreakerPolicy policy = new CircuitBreakerPolicy(
+                cb.failureThreshold(), cb.openDuration(), cb.halfOpenSuccesses());
         return new DefaultCircuitBreakerRegistry(policy, timeSource);
     }
 
