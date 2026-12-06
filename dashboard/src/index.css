@@ -1,25 +1,65 @@
+@import url('https://rsms.me/inter/inter.css');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+html, body, #root {
+  background-color: #0b1020;
+  color: #eef2f8;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  font-family: 'InterVariable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Tabular numerals wherever a value is read (metrics, counts, timestamps). */
+.num,
+table td,
+table th,
+[data-tabular] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar matches the dark palette */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-::-webkit-scrollbar-track {
-  background: #0f1419;
-}
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #2d3a4a;
-  border-radius: 3px;
+  background: #273349;
+  border-radius: 4px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
+::-webkit-scrollbar-thumb:hover { background: #4f8cff; }
+
+/* Shared card helper used by the Dashboard tiles. */
+.argus-card {
+  position: relative;
+  background: #182238;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+  border: 1px solid #273349;
+  border-radius: 12px;
+  box-shadow: 0 1px 0 0 rgba(255,255,255,0.03) inset, 0 8px 24px -12px rgba(0,0,0,0.5);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.argus-card:hover {
+  border-color: #334661;
+  box-shadow: 0 1px 0 0 rgba(255,255,255,0.05) inset, 0 12px 32px -12px rgba(0,0,0,0.6);
+}
+
+/* Thin accent bar along the top of a card (coloured per metric). */
+.argus-card--accented::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 12px; right: 12px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--accent, #4f8cff);
+  opacity: 0.9;
 }

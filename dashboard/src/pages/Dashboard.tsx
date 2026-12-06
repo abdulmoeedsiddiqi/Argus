@@ -5,7 +5,10 @@ import { api } from '../api/client'
 import { fetchClusterMetrics, fetchGatewayHealth } from '../api/metrics'
 import type { ClusterMetrics, GatewayHealth } from '../api/metrics'
 import type { Route, Consumer, Plan, AuditEntry } from '../api/types'
-import { RefreshCw, Loader2 } from 'lucide-react'
+import {
+  RefreshCw, Loader2, Activity, CheckCircle2, Gauge, ShieldAlert,
+  Clock, KeyRound,
+} from 'lucide-react'
 
 interface TrafficSnapshot {
   time: string
@@ -93,16 +96,31 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex items-start justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-bold">Cluster overview</h1>
-          <p className="text-sm text-argus-muted mt-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-[28px] leading-tight font-semibold tracking-tight">
+              Cluster overview
+            </h1>
+            <span className="inline-flex items-center gap-1.5 bg-argus-success-soft text-[#6ee7b7] text-[11px] font-medium px-2 py-0.5 rounded-full">
+              <span className="w-1.5 h-1.5 rounded-full bg-argus-success" />
+              Live
+            </span>
+          </div>
+          <p className="text-sm text-argus-text-secondary mt-1.5 max-w-2xl">
             Three gateway instances behind Nginx, sharing Redis counters and a Kafka event log.
-            {lastRefresh && <span className="ml-2">Auto-refreshes every 5s · last: {lastRefresh.toLocaleTimeString()}</span>}
           </p>
+          {lastRefresh && (
+            <p className="text-[11px] text-argus-muted mt-1 num">
+              Auto-refresh every 5s · last {lastRefresh.toLocaleTimeString()}
+            </p>
+          )}
         </div>
-        <button onClick={refresh} className="flex items-center gap-1.5 px-3 py-1.5 bg-argus-card border border-argus-border hover:border-argus-accent text-sm rounded">
+        <button
+          onClick={refresh}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-argus-card border border-argus-border hover:border-argus-accent hover:text-argus-accent text-sm rounded-lg transition-colors"
+        >
           <RefreshCw size={14} /> Refresh
         </button>
       </div>
@@ -115,12 +133,48 @@ export default function Dashboard() {
         <>
           {/* Metrics row */}
           <div className="grid grid-cols-6 gap-4">
-            <MetricCard label="Total requests" value={cluster.totalRequests.toLocaleString()} subtitle="since gateway start · resets on restart" />
-            <MetricCard label="Success rate (2xx)" value={successRate === '—' ? '—' : `${successRate}%`} subtitle={`${cluster.successCount.toLocaleString()} requests`} />
-            <MetricCard label="Rate limited (429)" value={rateLimitedPct === '—' ? '—' : `${rateLimitedPct}%`} subtitle={`${cluster.rateLimitedCount.toLocaleString()} requests`} />
-            <MetricCard label="Upstream errors (5xx)" value={errorPct === '—' ? '—' : `${errorPct}%`} subtitle={`${cluster.errorCount.toLocaleString()} requests`} />
-            <MetricCard label="Latency avg / p95" value={cluster.avgLatencyMs > 0 ? `${cluster.avgLatencyMs.toFixed(0)} / ${cluster.p95LatencyMs.toFixed(0)} ms` : '—'} subtitle="across all gateways" />
-            <MetricCard label="Auth failures (401)" value={cluster.authFailedCount.toLocaleString()} subtitle="invalid or missing keys" />
+            <MetricCard
+              label="Total requests"
+              value={cluster.totalRequests.toLocaleString()}
+              subtitle="since gateway start"
+              accent="blue"
+              icon={Activity}
+            />
+            <MetricCard
+              label="Success rate"
+              value={successRate === '—' ? '—' : `${successRate}%`}
+              subtitle={`${cluster.successCount.toLocaleString()} · 2xx`}
+              accent="green"
+              icon={CheckCircle2}
+            />
+            <MetricCard
+              label="Rate limited"
+              value={rateLimitedPct === '—' ? '—' : `${rateLimitedPct}%`}
+              subtitle={`${cluster.rateLimitedCount.toLocaleString()} · 429`}
+              accent="amber"
+              icon={Gauge}
+            />
+            <MetricCard
+              label="Upstream errors"
+              value={errorPct === '—' ? '—' : `${errorPct}%`}
+              subtitle={`${cluster.errorCount.toLocaleString()} · 5xx`}
+              accent="red"
+              icon={ShieldAlert}
+            />
+            <MetricCard
+              label="Latency"
+              value={cluster.avgLatencyMs > 0 ? `${cluster.avgLatencyMs.toFixed(0)}ms` : '—'}
+              subtitle={cluster.avgLatencyMs > 0 ? `p95 ${cluster.p95LatencyMs.toFixed(0)}ms · cluster avg` : 'across all gateways'}
+              accent="violet"
+              icon={Clock}
+            />
+            <MetricCard
+              label="Auth failures"
+              value={cluster.authFailedCount.toLocaleString()}
+              subtitle="invalid or missing keys"
+              accent="slate"
+              icon={KeyRound}
+            />
           </div>
 
           {cluster.healthyCount > 0 && cluster.healthyCount < 3 && (
@@ -131,10 +185,10 @@ export default function Dashboard() {
 
           {/* Traffic chart + Gateway instances */}
           <div className="grid grid-cols-3 gap-4">
-            <div className="col-span-2 bg-argus-card border border-argus-border rounded-lg p-4">
+            <div className="col-span-2 argus-card p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-sm font-semibold">Traffic by outcome (live)</h3>
+                  <h3 className="text-[13px] font-semibold tracking-tight text-argus-text">Traffic by outcome (live)</h3>
                   <p className="text-xs text-argus-muted">Delta per 5-second refresh interval across all gateway instances</p>
                 </div>
                 <div className="flex gap-4 text-xs text-argus-muted">
@@ -172,9 +226,9 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="bg-argus-card border border-argus-border rounded-lg p-4">
+            <div className="argus-card p-5">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold">Gateway instances</h3>
+                <h3 className="text-[13px] font-semibold tracking-tight text-argus-text">Gateway instances</h3>
                 <span className={`text-[10px] px-2 py-0.5 rounded ${cluster.healthyCount === 3 ? 'bg-green-500/20 text-green-400' : cluster.healthyCount > 0 ? 'bg-amber-500/20 text-amber-400' : 'bg-red-500/20 text-red-400'}`}>
                   {cluster.healthyCount}/3 healthy
                 </span>
@@ -195,7 +249,7 @@ export default function Dashboard() {
                     const upMin = Math.floor(gw.uptimeSeconds / 60)
                     return (
                       <tr key={gw.instance} className="border-b border-argus-border/50">
-                        <td className="py-2 font-mono">{gw.instance}</td>
+                        <td className="py-2 font-mono text-[11px] whitespace-nowrap">{gw.instance}</td>
                         <td className="py-2"><StatusBadge status={gw.healthy ? (h?.status || 'UP') : 'DOWN'} /></td>
                         <td className="py-2 text-argus-text-secondary">{totalReqs.toLocaleString()}</td>
                         <td className="py-2 text-right text-argus-text-secondary">{upMin}m</td>
@@ -226,9 +280,9 @@ export default function Dashboard() {
       {/* Routes + Circuit breakers + Consumers */}
       <div className="grid grid-cols-3 gap-4">
         {/* Routes */}
-        <div className="bg-argus-card border border-argus-border rounded-lg p-4">
+        <div className="argus-card p-5">
           <div className="flex items-center gap-2 mb-3">
-            <h3 className="text-sm font-semibold">Routes and load balancing</h3>
+            <h3 className="text-[13px] font-semibold tracking-tight text-argus-text">Routes and load balancing</h3>
             <span className="bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded text-[10px]">{routes.length} routes</span>
           </div>
           <table className="w-full text-xs">
@@ -255,8 +309,8 @@ export default function Dashboard() {
         </div>
 
         {/* Rate limits */}
-        <div className="bg-argus-card border border-argus-border rounded-lg p-4">
-          <h3 className="text-sm font-semibold mb-3">Rate limits by plan</h3>
+        <div className="argus-card p-5">
+          <h3 className="text-[13px] font-semibold tracking-tight text-argus-text mb-3">Rate limits by plan</h3>
           <table className="w-full text-xs">
             <thead>
               <tr className="text-argus-muted border-b border-argus-border">
@@ -281,8 +335,8 @@ export default function Dashboard() {
         </div>
 
         {/* Recent events */}
-        <div className="bg-argus-card border border-argus-border rounded-lg p-4">
-          <h3 className="text-sm font-semibold mb-3">Recent events</h3>
+        <div className="argus-card p-5">
+          <h3 className="text-[13px] font-semibold tracking-tight text-argus-text mb-3">Recent events</h3>
           <div className="space-y-3 text-xs max-h-48 overflow-y-auto">
             {auditEntries.slice(0, 8).map(entry => (
               <div key={entry.id} className="flex gap-3">
@@ -306,9 +360,9 @@ export default function Dashboard() {
       </div>
 
       {/* Consumers */}
-      <div className="bg-argus-card border border-argus-border rounded-lg p-4">
+      <div className="argus-card p-5">
         <div className="flex items-center gap-2 mb-3">
-          <h3 className="text-sm font-semibold">Consumers</h3>
+          <h3 className="text-[13px] font-semibold tracking-tight text-argus-text">Consumers</h3>
           <span className="bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded text-[10px]">{consumers.length}</span>
         </div>
         {consumers.length === 0 ? (

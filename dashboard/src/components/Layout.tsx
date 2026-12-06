@@ -3,9 +3,9 @@ import Sidebar from './Sidebar'
 
 export default function Layout() {
   return (
-    <div className="min-h-screen bg-argus-bg">
+    <div className="min-h-screen bg-argus-bg bg-page-gradient">
       <Sidebar />
-      <main className="ml-60 p-6 min-h-screen">
+      <main className="ml-60 px-8 py-7 min-h-screen max-w-[1600px]">
         <Outlet />
       </main>
     </div>

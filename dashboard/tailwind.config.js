@@ -3,21 +3,66 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: [
+          'InterVariable', 'Inter', 'system-ui', '-apple-system',
+          'Segoe UI', 'Roboto', 'sans-serif',
+        ],
+        mono: [
+          'JetBrains Mono', 'ui-monospace', 'SFMono-Regular',
+          'Menlo', 'Consolas', 'monospace',
+        ],
+      },
       colors: {
         argus: {
-          bg: '#0f1419',
-          surface: '#1a2332',
-          card: '#1e293b',
-          border: '#2d3a4a',
-          accent: '#3b82f6',
-          'accent-hover': '#2563eb',
-          success: '#22c55e',
-          warning: '#f59e0b',
-          danger: '#ef4444',
+          // Layered background: bg (page) -> surface (sidebar) -> card (tile) -> card-elevated (hover)
+          bg: '#0b1020',
+          surface: '#121a2e',
+          card: '#182238',
+          'card-elevated': '#1f2a44',
+          border: '#273349',
+          'border-strong': '#334661',
+          accent: '#4f8cff',
+          'accent-hover': '#3b74e8',
+          'accent-soft': 'rgba(79, 140, 255, 0.14)',
+          success: '#34d399',
+          'success-soft': 'rgba(52, 211, 153, 0.14)',
+          warning: '#fbbf24',
+          'warning-soft': 'rgba(251, 191, 36, 0.14)',
+          danger: '#f87171',
+          'danger-soft': 'rgba(248, 113, 113, 0.14)',
+          violet: '#a78bfa',
+          'violet-soft': 'rgba(167, 139, 250, 0.14)',
           muted: '#64748b',
-          text: '#e2e8f0',
-          'text-secondary': '#94a3b8',
+          text: '#eef2f8',
+          'text-secondary': '#9aa7bd',
         },
+      },
+      boxShadow: {
+        'tile': '0 1px 0 0 rgba(255,255,255,0.03) inset, 0 8px 24px -12px rgba(0,0,0,0.5)',
+        'tile-hover': '0 1px 0 0 rgba(255,255,255,0.05) inset, 0 12px 32px -12px rgba(0,0,0,0.6)',
+        'accent-glow': '0 0 0 1px rgba(79,140,255,0.4), 0 8px 24px -6px rgba(79,140,255,0.3)',
+      },
+      backgroundImage: {
+        'page-gradient':
+          'radial-gradient(1200px 500px at 10% -10%, rgba(79,140,255,0.08), transparent 60%),' +
+          'radial-gradient(900px 400px at 100% 0%, rgba(167,139,250,0.06), transparent 60%)',
+        'tile-gradient':
+          'linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0))',
+      },
+      keyframes: {
+        'fade-in': {
+          from: { opacity: '0', transform: 'translateY(4px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'pulse-dot': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.4' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 180ms ease-out',
+        'pulse-dot': 'pulse-dot 1.8s ease-in-out infinite',
       },
     },
   },
